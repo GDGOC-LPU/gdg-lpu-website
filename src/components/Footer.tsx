@@ -1,0 +1,147 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Globe, Lock, Mail, Share2 } from "lucide-react";
+import type { SiteContent } from "@/lib/types";
+
+interface FooterProps {
+  siteContent?: SiteContent;
+}
+
+export function Footer({ siteContent }: FooterProps) {
+  const socials = siteContent?.social_links || {
+    instagram: "",
+    linkedin: "",
+    github: "",
+    facebook: "",
+    twitter: "",
+  };
+
+  const socialItems = [
+    { name: "Instagram", url: socials.instagram, icon: Share2 },
+    { name: "LinkedIn", url: socials.linkedin, icon: Globe },
+    { name: "GitHub", url: socials.github, icon: Globe },
+    { name: "Facebook", url: socials.facebook, icon: Share2 },
+    { name: "X / Twitter", url: socials.twitter, icon: Globe },
+  ];
+
+  return (
+    <footer className="border-t border-[#E8EAED] bg-[#F8F9FA] text-[#202124]">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <div className="flex items-center gap-3">
+              <Image
+                src="/brand/gdg-lpu-logo.png"
+                alt="GDG LPU"
+                width={44}
+                height={44}
+                className="h-10 w-auto object-contain"
+              />
+              <div>
+                <p className="text-lg font-bold tracking-tight">GDG LPU</p>
+                <p className="text-xs font-medium text-[#5F6368]">
+                  Learn. Build. Connect. Innovate.
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-[#5F6368]">
+              Google Developer Groups on Campus
+              <br />
+              Lovely Professional University
+              <br />
+              Phagwara, Punjab, India
+            </p>
+            {siteContent?.contact_email && (
+              <a
+                href={`mailto:${siteContent.contact_email}`}
+                className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#4285F4] hover:underline"
+              >
+                <Mail className="h-4 w-4" />
+                {siteContent.contact_email}
+              </a>
+            )}
+          </div>
+
+          <div className="md:col-span-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5F6368]">
+              Explore
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {[
+                { href: "/about", label: "About" },
+                { href: "/events", label: "Events" },
+                { href: "/team", label: "Team" },
+                { href: "/projects", label: "Projects" },
+                { href: "/resources", label: "Resources" },
+                { href: "/join", label: "Join Us" },
+              ].map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="text-[#5F6368] transition-colors hover:text-[#4285F4]"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:col-span-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5F6368]">
+              Connect with GDG LPU
+            </h3>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              {socialItems.map((item) => {
+                const Icon = item.icon;
+                if (item.url) {
+                  return (
+                    <a
+                      key={item.name}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#E8EAED] bg-white px-3.5 py-2 text-xs font-medium text-[#202124] shadow-xs transition-all hover:border-[#4285F4] hover:text-[#4285F4]"
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {item.name}
+                    </a>
+                  );
+                }
+                return (
+                  <span
+                    key={item.name}
+                    title={`${item.name} URL editable in CRM Settings`}
+                    className="inline-flex items-center gap-2 rounded-full border border-dashed border-[#DADCE0] bg-white/60 px-3.5 py-2 text-xs font-medium text-[#80868B]"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {item.name}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="mt-6">
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5F6368] hover:text-[#202124]"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Organizer CRM Portal
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#E8EAED] pt-8 text-xs text-[#5F6368] sm:flex-row">
+          <p>Made with passion by the GDG LPU community.</p>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#4285F4]" />
+            <span className="h-2 w-2 rounded-full bg-[#EA4335]" />
+            <span className="h-2 w-2 rounded-full bg-[#FBBC04]" />
+            <span className="h-2 w-2 rounded-full bg-[#34A853]" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

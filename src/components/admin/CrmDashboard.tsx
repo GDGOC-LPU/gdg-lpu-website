@@ -1,0 +1,1548 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  Calendar,
+  CheckCircle2,
+  Edit3,
+  Eye,
+  FileText,
+  FolderKanban,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Plus,
+  Search,
+  Settings,
+  Shield,
+  Trash2,
+  Upload,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import type {
+  AnnouncementItem,
+  DashboardOverview,
+  EventItem,
+  OrganiserItem,
+  ProjectItem,
+  ResourceItem,
+  SiteContent,
+  TeamDepartment,
+  TeamMember,
+  UserItem,
+} from "@/lib/types";
+import { DEFAULT_SITE_CONTENT } from "@/lib/api";
+import { SiteCmsTab } from "./SiteCmsTab";
+
+type TabId = "overview" | "events" | "organisers" | "team" | "cms" | "users";
+
+interface CrmDashboardProps {
+  initialUser: UserItem;
+  backendOrigin: string;
+}
+
+function resolveImg(url: string | null | undefined, backendOrigin: string) {
+  if (!url) return null;
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+  if (url.startsWith("/uploads/")) return `${backendOrigin}${url}`;
+  return url;
+}
+
+export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [organisers, setOrganisers] = useState<OrganiserItem[]>([]);
+  const [departments, setDepartments] = useState<TeamDepartment[]>([]);
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [resources, setResources] = useState<ResourceItem[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
+  const [users, setUsers] = useState<UserItem[]>([]);
+
+  // Event modal state
+  const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [previewEvent, setPreviewEvent] = useState<EventItem | null>(null);
+  const [eventSearch, setEventSearch] = useState("");
+  const [eventForm, setEventForm] = useState({
+    title: "",
+    short_description: "",
+    full_description: "",
+    start_datetime: "",
+    end_datetime: "",
+    venue: "",
+    location_details: "",
+    category: "Workshop",
+    tags: "",
+    what_you_will_learn: "",
+    speaker_name: "",
+    speaker_role: "",
+    registration_url: "",
+    status: "draft" as EventItem["status"],
+    publication_status: "draft" as EventItem["publication_status"],
+    is_featured: false,
+  });
+  const [eventCoverFile, setEventCoverFile] = useState<File | null>(null);
+  const [eventCoverPreview, setEventCoverPreview] = useState<string | null>(null);
+
+  // Organiser modal state
+  const [orgModalOpen, setOrgModalOpen] = useState(false);
+  const [editingOrg, setEditingOrg] = useState<OrganiserItem | null>(null);
+  const [orgForm, setOrgForm] = useState({
+    full_name: "",
+    role: "",
+    bio: "",
+    department: "",
+    github_url: "",
+    linkedin_url: "",
+    twitter_url: "",
+    website_url: "",
+    display_order: 0,
+    is_active: true,
+    is_visible: true,
+  });
+  const [orgAvatarFile, setOrgAvatarFile] = useState<File | null>(null);
+  const [orgAvatarPreview, setOrgAvatarPreview] = useState<string | null>(null);
+
+  // Team modal state
+  const [memberModalOpen, setMemberModalOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
+  const [newDeptName, setNewDeptName] = useState("");
+  const [memberForm, setMemberForm] = useState({
+    full_name: "",
+    designation: "",
+    department_id: "",
+    bio: "",
+    linkedin_url: "",
+    github_url: "",
+    twitter_url: "",
+    display_order: 0,
+    is_active: true,
+    is_visible: true,
+  });
+  const [memberAvatarFile, setMemberAvatarFile] = useState<File | null>(null);
+  const [memberAvatarPreview, setMemberAvatarPreview] = useState<string | null>(null);
+
+  const roles = initialUser.roles || [];
+  const isSuperAdmin = roles.includes("super_admin") || roles.includes("admin");
+  const canManageEvents = isSuperAdmin || roles.includes("organizer") || roles.includes("event_manager");
+  const canManageContent = isSuperAdmin || roles.includes("organizer") || roles.includes("content_manager");
+  const canManageTeam = isSuperAdmin || roles.includes("organizer");
+
+  const notify = useCallback((type: "success" | "error", message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
+  }, []);
+
+  const loadAllData = useCallback(async () => {
+    try {
+      const [ovRes, evRes, orgRes, deptRes, memRes, projRes, resRes, annRes, siteRes] =
+        await Promise.all([
+          fetch("/api/crm/cms/dashboard/overview"),
+          fetch("/api/crm/events/admin/all"),
+          fetch("/api/crm/organisers/admin/all"),
+          fetch("/api/crm/team/departments"),
+          fetch("/api/crm/team/members/admin/all"),
+          fetch("/api/crm/cms/projects/admin/all"),
+          fetch("/api/crm/cms/resources/admin/all"),
+          fetch("/api/crm/cms/announcements/admin/all"),
+          fetch("/api/crm/cms/site-content"),
+        ]);
+
+      if (ovRes.ok) setOverview(await ovRes.json());
+      if (evRes.ok) setEvents(await evRes.json());
+      if (orgRes.ok) setOrganisers(await orgRes.json());
+      if (deptRes.ok) setDepartments(await deptRes.json());
+      if (memRes.ok) setMembers(await memRes.json());
+      if (projRes.ok) setProjects(await projRes.json());
+      if (resRes.ok) setResources(await resRes.json());
+      if (annRes.ok) setAnnouncements(await annRes.json());
+      if (siteRes.ok) setSiteContent(await siteRes.json());
+
+      if (isSuperAdmin || roles.includes("organizer")) {
+        const uRes = await fetch("/api/crm/users");
+        if (uRes.ok) {
+          const data = await uRes.json();
+          setUsers(data.users || []);
+        }
+      }
+    } catch {
+      notify("error", "Failed to load CRM data from backend.");
+    }
+  }, [isSuperAdmin, notify, roles]);
+
+  useEffect(() => {
+    loadAllData();
+  }, [loadAllData]);
+
+  function validateImageFile(file: File): boolean {
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
+    if (!allowed.includes(file.type)) {
+      notify("error", "Unsupported file type. Use PNG, JPG, WebP, or SVG.");
+      return false;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify("error", "Image must be 5 MB or smaller.");
+      return false;
+    }
+    return true;
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/admin/login");
+    router.refresh();
+  }
+
+  // Event handlers
+  function openCreateEvent() {
+    setEditingEvent(null);
+    setEventForm({
+      title: "",
+      short_description: "",
+      full_description: "",
+      start_datetime: new Date().toISOString().slice(0, 16),
+      end_datetime: "",
+      venue: "",
+      location_details: "",
+      category: "Workshop",
+      tags: "",
+      what_you_will_learn: "",
+      speaker_name: "",
+      speaker_role: "",
+      registration_url: "",
+      status: "draft",
+      publication_status: "draft",
+      is_featured: false,
+    });
+    setEventCoverFile(null);
+    setEventCoverPreview(null);
+    setEventModalOpen(true);
+  }
+
+  function openEditEvent(ev: EventItem) {
+    setEditingEvent(ev);
+    setEventForm({
+      title: ev.title,
+      short_description: ev.short_description,
+      full_description: ev.full_description,
+      start_datetime: ev.start_datetime ? new Date(ev.start_datetime).toISOString().slice(0, 16) : "",
+      end_datetime: ev.end_datetime ? new Date(ev.end_datetime).toISOString().slice(0, 16) : "",
+      venue: ev.venue,
+      location_details: ev.location_details || "",
+      category: ev.category,
+      tags: ev.tags.join(", "),
+      what_you_will_learn: ev.what_you_will_learn.join("\n"),
+      speaker_name: ev.speakers[0]?.name || "",
+      speaker_role: ev.speakers[0]?.role || "",
+      registration_url: ev.registration_url || "",
+      status: ev.status,
+      publication_status: ev.publication_status,
+      is_featured: ev.is_featured,
+    });
+    setEventCoverFile(null);
+    setEventCoverPreview(resolveImg(ev.cover_image_url, backendOrigin));
+    setEventModalOpen(true);
+  }
+
+  async function submitEvent(e: React.FormEvent) {
+    e.preventDefault();
+    const payload = {
+      title: eventForm.title,
+      short_description: eventForm.short_description,
+      full_description: eventForm.full_description,
+      start_datetime: new Date(eventForm.start_datetime).toISOString(),
+      end_datetime: eventForm.end_datetime ? new Date(eventForm.end_datetime).toISOString() : null,
+      venue: eventForm.venue,
+      location_details: eventForm.location_details || null,
+      category: eventForm.category,
+      tags: eventForm.tags.split(",").map((s) => s.trim()).filter(Boolean),
+      what_you_will_learn: eventForm.what_you_will_learn.split("\n").map((s) => s.trim()).filter(Boolean),
+      speakers: eventForm.speaker_name
+        ? [{ name: eventForm.speaker_name, role: eventForm.speaker_role || null }]
+        : [],
+      registration_url: eventForm.registration_url || null,
+      status: eventForm.status,
+      publication_status: eventForm.publication_status,
+      is_featured: eventForm.is_featured,
+    };
+
+    const url = editingEvent ? `/api/crm/events/${editingEvent.id}` : "/api/crm/events";
+    const method = editingEvent ? "PATCH" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      notify("error", err.detail || "Failed to save event.");
+      return;
+    }
+
+    const saved: EventItem = await res.json();
+    if (eventCoverFile) {
+      const fd = new FormData();
+      fd.append("file", eventCoverFile);
+      await fetch(`/api/crm/events/${saved.id}/cover`, { method: "POST", body: fd });
+    }
+
+    setEventModalOpen(false);
+    notify("success", editingEvent ? "Event updated." : "Event created.");
+    await loadAllData();
+  }
+
+  async function togglePublishEvent(ev: EventItem) {
+    const nextPub = ev.publication_status === "published" ? "draft" : "published";
+    const nextStatus = nextPub === "published" && ev.status === "draft" ? "published" : ev.status;
+    const res = await fetch(`/api/crm/events/${ev.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ publication_status: nextPub, status: nextStatus }),
+    });
+    if (res.ok) {
+      notify("success", nextPub === "published" ? "Event published to website." : "Event moved to draft.");
+      await loadAllData();
+    }
+  }
+
+  async function deleteEvent(id: string) {
+    if (!confirm("Delete this event permanently?")) return;
+    const res = await fetch(`/api/crm/events/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("success", "Event deleted.");
+      await loadAllData();
+    }
+  }
+
+  // Organiser handlers
+  function openCreateOrg() {
+    setEditingOrg(null);
+    setOrgForm({
+      full_name: "",
+      role: "",
+      bio: "",
+      department: "",
+      github_url: "",
+      linkedin_url: "",
+      twitter_url: "",
+      website_url: "",
+      display_order: organisers.length,
+      is_active: true,
+      is_visible: true,
+    });
+    setOrgAvatarFile(null);
+    setOrgAvatarPreview(null);
+    setOrgModalOpen(true);
+  }
+
+  function openEditOrg(org: OrganiserItem) {
+    setEditingOrg(org);
+    setOrgForm({
+      full_name: org.full_name,
+      role: org.role,
+      bio: org.bio || "",
+      department: org.department || "",
+      github_url: org.github_url || "",
+      linkedin_url: org.linkedin_url || "",
+      twitter_url: org.twitter_url || "",
+      website_url: org.website_url || "",
+      display_order: org.display_order,
+      is_active: org.is_active,
+      is_visible: org.is_visible,
+    });
+    setOrgAvatarFile(null);
+    setOrgAvatarPreview(resolveImg(org.profile_picture, backendOrigin));
+    setOrgModalOpen(true);
+  }
+
+  async function submitOrganiser(e: React.FormEvent) {
+    e.preventDefault();
+    const url = editingOrg ? `/api/crm/organisers/${editingOrg.id}` : "/api/crm/organisers";
+    const method = editingOrg ? "PATCH" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(orgForm),
+    });
+    if (!res.ok) {
+      notify("error", "Failed to save organiser.");
+      return;
+    }
+    const saved: OrganiserItem = await res.json();
+    if (orgAvatarFile) {
+      const fd = new FormData();
+      fd.append("file", orgAvatarFile);
+      await fetch(`/api/crm/organisers/${saved.id}/avatar`, { method: "POST", body: fd });
+    }
+    setOrgModalOpen(false);
+    notify("success", editingOrg ? "Organiser updated." : "Organiser added.");
+    await loadAllData();
+  }
+
+  async function deleteOrganiser(id: string) {
+    if (!confirm("Remove this organiser?")) return;
+    const res = await fetch(`/api/crm/organisers/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("success", "Organiser removed.");
+      await loadAllData();
+    }
+  }
+
+  // Team & department handlers
+  async function createDepartment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newDeptName.trim()) return;
+    const res = await fetch("/api/crm/team/departments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newDeptName.trim(), display_order: departments.length + 1 }),
+    });
+    if (res.ok) {
+      setNewDeptName("");
+      notify("success", "Department created.");
+      await loadAllData();
+    } else {
+      notify("error", "Department already exists or failed.");
+    }
+  }
+
+  async function deleteDepartment(id: string) {
+    if (!confirm("Delete this department?")) return;
+    const res = await fetch(`/api/crm/team/departments/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("success", "Department deleted.");
+      await loadAllData();
+    }
+  }
+
+  function openCreateMember() {
+    setEditingMember(null);
+    setMemberForm({
+      full_name: "",
+      designation: "",
+      department_id: departments[0]?.id || "",
+      bio: "",
+      linkedin_url: "",
+      github_url: "",
+      twitter_url: "",
+      display_order: members.length,
+      is_active: true,
+      is_visible: true,
+    });
+    setMemberAvatarFile(null);
+    setMemberAvatarPreview(null);
+    setMemberModalOpen(true);
+  }
+
+  function openEditMember(m: TeamMember) {
+    setEditingMember(m);
+    setMemberForm({
+      full_name: m.full_name,
+      designation: m.designation,
+      department_id: m.department_id || "",
+      bio: m.bio || "",
+      linkedin_url: m.linkedin_url || "",
+      github_url: m.github_url || "",
+      twitter_url: m.twitter_url || "",
+      display_order: m.display_order,
+      is_active: m.is_active,
+      is_visible: m.is_visible,
+    });
+    setMemberAvatarFile(null);
+    setMemberAvatarPreview(resolveImg(m.profile_picture, backendOrigin));
+    setMemberModalOpen(true);
+  }
+
+  async function submitMember(e: React.FormEvent) {
+    e.preventDefault();
+    const url = editingMember ? `/api/crm/team/members/${editingMember.id}` : "/api/crm/team/members";
+    const method = editingMember ? "PATCH" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(memberForm),
+    });
+    if (!res.ok) {
+      notify("error", "Failed to save team member.");
+      return;
+    }
+    const saved: TeamMember = await res.json();
+    if (memberAvatarFile) {
+      const fd = new FormData();
+      fd.append("file", memberAvatarFile);
+      await fetch(`/api/crm/team/members/${saved.id}/avatar`, { method: "POST", body: fd });
+    }
+    setMemberModalOpen(false);
+    notify("success", editingMember ? "Team member updated." : "Team member added.");
+    await loadAllData();
+  }
+
+  async function deleteMember(id: string) {
+    if (!confirm("Remove this team member?")) return;
+    const res = await fetch(`/api/crm/team/members/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      notify("success", "Team member removed.");
+      await loadAllData();
+    }
+  }
+
+  async function updateUserRole(userId: string, role: string) {
+    const res = await fetch(`/api/crm/users/${userId}/roles`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ roles: [role] }),
+    });
+    if (res.ok) {
+      notify("success", "User role updated.");
+      await loadAllData();
+    } else {
+      notify("error", "Unable to update user role.");
+    }
+  }
+
+  const filteredEvents = useMemo(() => {
+    if (!eventSearch.trim()) return events;
+    const q = eventSearch.trim().toLowerCase();
+    return events.filter((e) =>
+      `${e.title} ${e.venue} ${e.category}`.toLowerCase().includes(q)
+    );
+  }, [events, eventSearch]);
+
+  const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; show?: boolean }[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard, show: true },
+    { id: "events", label: "Events", icon: Calendar, show: true },
+    { id: "organisers", label: "Organisers", icon: UserCheck, show: true },
+    { id: "team", label: "Team & Departments", icon: Users, show: true },
+    { id: "cms", label: "Website Content", icon: FileText, show: true },
+    { id: "users", label: "Access & Roles", icon: Shield, show: isSuperAdmin },
+  ];
+
+  return (
+    <div className="flex min-h-screen bg-[#F8F9FA] text-[#202124]">
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 transform border-r border-[#E8EAED] bg-white transition-transform lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-[#E8EAED] px-5">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/brand/gdg-lpu-logo.png"
+              alt="GDG LPU"
+              width={32}
+              height={32}
+              className="h-7 w-auto object-contain"
+            />
+            <span className="text-sm font-bold tracking-tight">GDG LPU CRM</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="rounded-lg p-1 text-[#5F6368] lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <nav className="space-y-1 p-4">
+          {navItems
+            .filter((i) => i.show)
+            .map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[#E8F0FE] text-[#1967D2]"
+                      : "text-[#5F6368] hover:bg-[#F8F9FA] hover:text-[#202124]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </button>
+              );
+            })}
+        </nav>
+
+        <div className="absolute bottom-0 left-0 right-0 border-t border-[#E8EAED] p-4">
+          <Link
+            href="/"
+            className="mb-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#DADCE0] px-3 py-2 text-xs font-bold text-[#202124] hover:bg-[#F8F9FA]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            View Public Site
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FCE8E6] px-3 py-2 text-xs font-bold text-[#C5221F] hover:bg-[#F9D7D4]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col min-w-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E8EAED] bg-white px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg p-2 text-[#5F6368] hover:bg-[#F8F9FA] lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <h1 className="text-base font-bold capitalize sm:text-lg">{activeTab}</h1>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs font-bold text-[#202124]">
+                {initialUser.first_name} {initialUser.last_name}
+              </p>
+              <p className="text-[11px] text-[#5F6368]">{roles.join(", ")}</p>
+            </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#4285F4] text-xs font-bold text-white">
+              {(initialUser.first_name?.[0] || "A").toUpperCase()}
+            </span>
+          </div>
+        </header>
+
+        {toast && (
+          <div
+            className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold text-white shadow-lg ${
+              toast.type === "success" ? "bg-[#34A853]" : "bg-[#EA4335]"
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {toast.message}
+          </div>
+        )}
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {/* OVERVIEW TAB */}
+          {activeTab === "overview" && (
+            <div className="space-y-8">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { label: "Total Events", value: overview?.total_events ?? 0, color: "border-t-[#4285F4]" },
+                  { label: "Upcoming Events", value: overview?.upcoming_events ?? 0, color: "border-t-[#34A853]" },
+                  { label: "Published Events", value: overview?.published_events ?? 0, color: "border-t-[#FBBC04]" },
+                  { label: "Draft Events", value: overview?.draft_events ?? 0, color: "border-t-[#EA4335]" },
+                  { label: "Past Events", value: overview?.past_events ?? 0, color: "border-t-[#5F6368]" },
+                  { label: "Total Organisers", value: overview?.total_organisers ?? 0, color: "border-t-[#4285F4]" },
+                  { label: "Team Members", value: overview?.total_team_members ?? 0, color: "border-t-[#34A853]" },
+                  { label: "Projects", value: overview?.total_projects ?? 0, color: "border-t-[#FBBC04]" },
+                ].map((m) => (
+                  <div
+                    key={m.label}
+                    className={`rounded-2xl border border-[#E8EAED] border-t-4 ${m.color} bg-white p-5 shadow-2xs`}
+                  >
+                    <p className="text-2xl font-bold text-[#202124]">{m.value}</p>
+                    <p className="mt-1 text-xs font-medium text-[#5F6368]">{m.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs lg:col-span-7">
+                  <div className="flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-[#4285F4]" />
+                    <h2 className="text-base font-bold text-[#202124]">Recent Activity</h2>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {!overview?.recent_activity?.length ? (
+                      <p className="text-sm text-[#5F6368]">No recent activity recorded yet.</p>
+                    ) : (
+                      overview.recent_activity.map((act) => (
+                        <div
+                          key={act.id}
+                          className="flex items-center justify-between rounded-xl bg-[#F8F9FA] px-4 py-2.5 text-xs"
+                        >
+                          <span>
+                            <strong>{act.actor_name}</strong> {act.action} {act.entity_type}{" "}
+                            <strong>{act.entity_title}</strong>
+                          </span>
+                          <span className="text-[#5F6368]">
+                            {act.created_at
+                              ? new Date(act.created_at).toLocaleDateString("en-IN")
+                              : ""}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs lg:col-span-5">
+                  <h2 className="text-base font-bold text-[#202124]">Quick Shortcuts</h2>
+                  <div className="mt-4 grid gap-3">
+                    {canManageEvents && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab("events");
+                          openCreateEvent();
+                        }}
+                        className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#4285F4]"
+                      >
+                        <span>Create New Event</span>
+                        <Plus className="h-4 w-4 text-[#4285F4]" />
+                      </button>
+                    )}
+                    {canManageTeam && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab("organisers");
+                          openCreateOrg();
+                        }}
+                        className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#34A853]"
+                      >
+                        <span>Add Organiser</span>
+                        <UserCheck className="h-4 w-4 text-[#34A853]" />
+                      </button>
+                    )}
+                    {canManageContent && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("cms")}
+                        className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#FBBC04]"
+                      >
+                        <span>Update Website Content</span>
+                        <Settings className="h-4 w-4 text-[#FBBC04]" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* EVENTS TAB */}
+          {activeTab === "events" && (
+            <div className="space-y-6">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="relative w-full sm:w-80">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6368]" />
+                  <input
+                    type="search"
+                    placeholder="Search events..."
+                    value={eventSearch}
+                    onChange={(e) => setEventSearch(e.target.value)}
+                    className="w-full rounded-full border border-[#DADCE0] bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-[#4285F4]"
+                  />
+                </div>
+                {canManageEvents && (
+                  <button
+                    type="button"
+                    onClick={openCreateEvent}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create Event
+                  </button>
+                )}
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
+                    <tr>
+                      <th className="px-5 py-3.5">Event</th>
+                      <th className="px-5 py-3.5">Category</th>
+                      <th className="px-5 py-3.5">Date</th>
+                      <th className="px-5 py-3.5">Status</th>
+                      <th className="px-5 py-3.5">Publication</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F3F4]">
+                    {filteredEvents.map((ev) => (
+                      <tr key={ev.id} className="hover:bg-[#F8F9FA]/60">
+                        <td className="px-5 py-4">
+                          <p className="font-bold text-[#202124]">{ev.title}</p>
+                          <p className="text-xs text-[#5F6368]">{ev.venue}</p>
+                        </td>
+                        <td className="px-5 py-4 text-xs font-medium">{ev.category}</td>
+                        <td className="px-5 py-4 text-xs text-[#5F6368]">
+                          {new Date(ev.start_datetime).toLocaleDateString("en-IN")}
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className="rounded-full bg-[#F1F3F4] px-2.5 py-1 text-[11px] font-semibold capitalize">
+                            {ev.status}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <button
+                            type="button"
+                            disabled={!canManageEvents}
+                            onClick={() => togglePublishEvent(ev)}
+                            className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                              ev.publication_status === "published"
+                                ? "bg-[#E6F4EA] text-[#137333]"
+                                : "bg-[#FEF7E0] text-[#B06000]"
+                            }`}
+                          >
+                            {ev.publication_status}
+                          </button>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewEvent(ev)}
+                              className="rounded-lg p-1.5 text-[#5F6368] hover:bg-[#F1F3F4]"
+                              title="Preview"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                            {canManageEvents && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditEvent(ev)}
+                                  className="rounded-lg p-1.5 text-[#4285F4] hover:bg-[#E8F0FE]"
+                                  title="Edit"
+                                >
+                                  <Edit3 className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteEvent(ev.id)}
+                                  className="rounded-lg p-1.5 text-[#EA4335] hover:bg-[#FCE8E6]"
+                                  title="Delete"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ORGANISERS TAB */}
+          {activeTab === "organisers" && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold">Chapter Organisers</h2>
+                {canManageTeam && (
+                  <button
+                    type="button"
+                    onClick={openCreateOrg}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white"
+                  >
+                    <Plus className="h-4 w-4" /> Add Organiser
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {organisers.map((org) => {
+                  const avatar = resolveImg(org.profile_picture, backendOrigin);
+                  return (
+                    <div
+                      key={org.id}
+                      className="rounded-2xl border border-[#E8EAED] bg-white p-5 shadow-2xs"
+                    >
+                      <div className="flex items-center gap-3">
+                        {avatar ? (
+                          <img
+                            src={avatar}
+                            alt={org.full_name}
+                            className="h-14 w-14 rounded-xl object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#4285F4] text-sm font-bold text-white">
+                            {org.full_name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold">{org.full_name}</p>
+                          <p className="truncate text-xs font-semibold text-[#4285F4]">{org.role}</p>
+                          <p className="text-[11px] text-[#5F6368]">
+                            Order: {org.display_order} · {org.is_visible ? "Visible" : "Hidden"}
+                          </p>
+                        </div>
+                      </div>
+                      {canManageTeam && (
+                        <div className="mt-4 flex justify-end gap-2 border-t border-[#F1F3F4] pt-3">
+                          <button
+                            type="button"
+                            onClick={() => openEditOrg(org)}
+                            className="rounded-lg px-3 py-1.5 text-xs font-bold text-[#4285F4] hover:bg-[#E8F0FE]"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteOrganiser(org.id)}
+                            className="rounded-lg px-3 py-1.5 text-xs font-bold text-[#EA4335] hover:bg-[#FCE8E6]"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TEAM & DEPARTMENTS TAB */}
+          {activeTab === "team" && (
+            <div className="space-y-8">
+              <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+                <h2 className="text-base font-bold">Departments / Teams</h2>
+                {canManageTeam && (
+                  <form onSubmit={createDepartment} className="mt-3 flex gap-3">
+                    <input
+                      type="text"
+                      value={newDeptName}
+                      onChange={(e) => setNewDeptName(e.target.value)}
+                      placeholder="New department name (e.g., AI/ML Team)"
+                      className="flex-1 rounded-xl border border-[#DADCE0] px-4 py-2 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-[#202124] px-5 py-2 text-xs font-bold text-white"
+                    >
+                      Add Department
+                    </button>
+                  </form>
+                )}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {departments.map((d) => (
+                    <div
+                      key={d.id}
+                      className="inline-flex items-center gap-2 rounded-full border border-[#E8EAED] bg-[#F8F9FA] px-4 py-1.5 text-xs font-semibold"
+                    >
+                      <span>{d.name}</span>
+                      {canManageTeam && (
+                        <button
+                          type="button"
+                          onClick={() => deleteDepartment(d.id)}
+                          className="text-[#EA4335] hover:opacity-75"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-bold">Team Members</h2>
+                  {canManageTeam && (
+                    <button
+                      type="button"
+                      onClick={openCreateMember}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#34A853] px-5 py-2.5 text-xs font-bold text-white"
+                    >
+                      <Plus className="h-4 w-4" /> Add Team Member
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {members.map((m) => {
+                    const avatar = resolveImg(m.profile_picture, backendOrigin);
+                    return (
+                      <div
+                        key={m.id}
+                        className="rounded-2xl border border-[#E8EAED] bg-white p-5 shadow-2xs"
+                      >
+                        <div className="flex items-center gap-3">
+                          {avatar ? (
+                            <img
+                              src={avatar}
+                              alt={m.full_name}
+                              className="h-14 w-14 rounded-xl object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#34A853] text-sm font-bold text-white">
+                              {m.full_name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-bold">{m.full_name}</p>
+                            <p className="truncate text-xs font-semibold text-[#34A853]">
+                              {m.designation}
+                            </p>
+                            <p className="truncate text-[11px] text-[#5F6368]">
+                              {m.department_name || "Unassigned"} · {m.is_visible ? "Visible" : "Hidden"}
+                            </p>
+                          </div>
+                        </div>
+                        {canManageTeam && (
+                          <div className="mt-4 flex justify-end gap-2 border-t border-[#F1F3F4] pt-3">
+                            <button
+                              type="button"
+                              onClick={() => openEditMember(m)}
+                              className="rounded-lg px-3 py-1.5 text-xs font-bold text-[#4285F4] hover:bg-[#E8F0FE]"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteMember(m.id)}
+                              className="rounded-lg px-3 py-1.5 text-xs font-bold text-[#EA4335] hover:bg-[#FCE8E6]"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* WEBSITE CONTENT CMS TAB */}
+          {activeTab === "cms" && (
+            <SiteCmsTab
+              siteContent={siteContent}
+              announcements={announcements}
+              projects={projects}
+              resources={resources}
+              canEditContent={canManageContent}
+              onNotify={notify}
+              onRefresh={loadAllData}
+            />
+          )}
+
+          {/* USERS & RBAC TAB */}
+          {activeTab === "users" && isSuperAdmin && (
+            <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
+                  <tr>
+                    <th className="px-5 py-3.5">User</th>
+                    <th className="px-5 py-3.5">Email</th>
+                    <th className="px-5 py-3.5">Current Role</th>
+                    <th className="px-5 py-3.5">Assign Role</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F3F4]">
+                  {users.map((u) => (
+                    <tr key={u.id}>
+                      <td className="px-5 py-4 font-bold">
+                        {u.first_name} {u.last_name}
+                      </td>
+                      <td className="px-5 py-4 text-xs text-[#5F6368]">{u.email}</td>
+                      <td className="px-5 py-4">
+                        <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-bold text-[#1967D2]">
+                          {u.roles.join(", ")}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4">
+                        <select
+                          defaultValue={u.roles[0] || "viewer"}
+                          onChange={(e) => updateUserRole(u.id, e.target.value)}
+                          className="rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
+                        >
+                          <option value="super_admin">Super Admin</option>
+                          <option value="admin">Admin</option>
+                          <option value="event_manager">Event Manager</option>
+                          <option value="content_manager">Content Manager</option>
+                          <option value="viewer">Viewer</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* EVENT CREATE/EDIT MODAL */}
+      {eventModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
+              <h2 className="text-lg font-bold">
+                {editingEvent ? "Edit Event" : "Create New Event"}
+              </h2>
+              <button type="button" onClick={() => setEventModalOpen(false)}>
+                <X className="h-5 w-5 text-[#5F6368]" />
+              </button>
+            </div>
+            <form onSubmit={submitEvent} className="mt-5 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold">Event Title</label>
+                  <input
+                    required
+                    value={eventForm.title}
+                    onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold">Short Description</label>
+                  <input
+                    required
+                    value={eventForm.short_description}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, short_description: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold">Full Description</label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={eventForm.full_description}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, full_description: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Start Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={eventForm.start_datetime}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, start_datetime: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold">End Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    value={eventForm.end_datetime}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, end_datetime: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Venue</label>
+                  <input
+                    required
+                    value={eventForm.venue}
+                    onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Category</label>
+                  <select
+                    value={eventForm.category}
+                    onChange={(e) => setEventForm({ ...eventForm, category: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  >
+                    <option>Workshop</option>
+                    <option>Hackathon</option>
+                    <option>Technical Talk</option>
+                    <option>Community Meetup</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Event Status</label>
+                  <select
+                    value={eventForm.status}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, status: e.target.value as EventItem["status"] })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Publication Status</label>
+                  <select
+                    value={eventForm.publication_status}
+                    onChange={(e) =>
+                      setEventForm({
+                        ...eventForm,
+                        publication_status: e.target.value as EventItem["publication_status"],
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold">Registration URL (Free External Link)</label>
+                  <input
+                    value={eventForm.registration_url}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, registration_url: e.target.value })
+                    }
+                    placeholder="https://gdg.community.dev/..."
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Speaker Name (Optional)</label>
+                  <input
+                    value={eventForm.speaker_name}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, speaker_name: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold">Speaker Role (Optional)</label>
+                  <input
+                    value={eventForm.speaker_role}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, speaker_role: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold">What Participants Will Learn (one per line)</label>
+                  <textarea
+                    rows={2}
+                    value={eventForm.what_you_will_learn}
+                    onChange={(e) =>
+                      setEventForm({ ...eventForm, what_you_will_learn: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold">Cover Banner Image (PNG/JPG/WebP, max 5MB)</label>
+                  <div className="mt-1 flex items-center gap-4">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-bold hover:bg-[#F8F9FA]">
+                      <Upload className="h-4 w-4" />
+                      Choose Cover
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file && validateImageFile(file)) {
+                            setEventCoverFile(file);
+                            setEventCoverPreview(URL.createObjectURL(file));
+                          }
+                        }}
+                      />
+                    </label>
+                    {eventCoverPreview && (
+                      <img
+                        src={eventCoverPreview}
+                        alt="Cover Preview"
+                        className="h-14 w-24 rounded-lg border object-cover"
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 border-t border-[#E8EAED] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEventModalOpen(false)}
+                  className="rounded-full border border-[#DADCE0] px-5 py-2 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#4285F4] px-6 py-2 text-xs font-bold text-white"
+                >
+                  Save Event
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EVENT PREVIEW MODAL */}
+      {previewEvent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-bold text-[#1967D2]">
+                Event Preview
+              </span>
+              <button type="button" onClick={() => setPreviewEvent(null)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <h3 className="mt-4 text-xl font-bold">{previewEvent.title}</h3>
+            <p className="mt-2 text-sm text-[#5F6368]">{previewEvent.short_description}</p>
+            <p className="mt-4 text-xs text-[#5F6368]">
+              Venue: {previewEvent.venue} · {new Date(previewEvent.start_datetime).toLocaleString("en-IN")}
+            </p>
+            <p className="mt-3 whitespace-pre-line text-sm">{previewEvent.full_description}</p>
+          </div>
+        </div>
+      )}
+
+      {/* ORGANISER MODAL */}
+      {orgModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
+              <h2 className="text-lg font-bold">
+                {editingOrg ? "Edit Organiser" : "Add Organiser"}
+              </h2>
+              <button type="button" onClick={() => setOrgModalOpen(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={submitOrganiser} className="mt-5 space-y-3">
+              <input
+                required
+                placeholder="Full Name"
+                value={orgForm.full_name}
+                onChange={(e) => setOrgForm({ ...orgForm, full_name: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              />
+              <input
+                required
+                placeholder="Role / Designation"
+                value={orgForm.role}
+                onChange={(e) => setOrgForm({ ...orgForm, role: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              />
+              <textarea
+                rows={2}
+                placeholder="Short Bio"
+                value={orgForm.bio}
+                onChange={(e) => setOrgForm({ ...orgForm, bio: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  placeholder="LinkedIn URL"
+                  value={orgForm.linkedin_url}
+                  onChange={(e) => setOrgForm({ ...orgForm, linkedin_url: e.target.value })}
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder="GitHub URL"
+                  value={orgForm.github_url}
+                  onChange={(e) => setOrgForm({ ...orgForm, github_url: e.target.value })}
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="number"
+                  placeholder="Display Order"
+                  value={orgForm.display_order}
+                  onChange={(e) =>
+                    setOrgForm({ ...orgForm, display_order: Number(e.target.value) })
+                  }
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <label className="flex items-center gap-2 text-xs font-bold">
+                  <input
+                    type="checkbox"
+                    checked={orgForm.is_visible}
+                    onChange={(e) => setOrgForm({ ...orgForm, is_visible: e.target.checked })}
+                  />
+                  Visible on Public Site
+                </label>
+              </div>
+              <div className="flex items-center gap-4">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-bold">
+                  <Upload className="h-4 w-4" />
+                  Profile Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && validateImageFile(file)) {
+                        setOrgAvatarFile(file);
+                        setOrgAvatarPreview(URL.createObjectURL(file));
+                      }
+                    }}
+                  />
+                </label>
+                {orgAvatarPreview && (
+                  <img
+                    src={orgAvatarPreview}
+                    alt="Preview"
+                    className="h-12 w-12 rounded-xl object-cover"
+                  />
+                )}
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setOrgModalOpen(false)}
+                  className="rounded-full border border-[#DADCE0] px-5 py-2 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#4285F4] px-6 py-2 text-xs font-bold text-white"
+                >
+                  Save Organiser
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* TEAM MEMBER MODAL */}
+      {memberModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
+              <h2 className="text-lg font-bold">
+                {editingMember ? "Edit Team Member" : "Add Team Member"}
+              </h2>
+              <button type="button" onClick={() => setMemberModalOpen(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={submitMember} className="mt-5 space-y-3">
+              <input
+                required
+                placeholder="Full Name"
+                value={memberForm.full_name}
+                onChange={(e) => setMemberForm({ ...memberForm, full_name: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              />
+              <input
+                required
+                placeholder="Designation"
+                value={memberForm.designation}
+                onChange={(e) => setMemberForm({ ...memberForm, designation: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              />
+              <select
+                value={memberForm.department_id}
+                onChange={(e) => setMemberForm({ ...memberForm, department_id: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              >
+                <option value="">Select Department</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <textarea
+                rows={2}
+                placeholder="Short Bio"
+                value={memberForm.bio}
+                onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  placeholder="LinkedIn URL"
+                  value={memberForm.linkedin_url}
+                  onChange={(e) => setMemberForm({ ...memberForm, linkedin_url: e.target.value })}
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder="GitHub URL"
+                  value={memberForm.github_url}
+                  onChange={(e) => setMemberForm({ ...memberForm, github_url: e.target.value })}
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex items-center gap-4">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-bold">
+                  <Upload className="h-4 w-4" />
+                  Profile Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && validateImageFile(file)) {
+                        setMemberAvatarFile(file);
+                        setMemberAvatarPreview(URL.createObjectURL(file));
+                      }
+                    }}
+                  />
+                </label>
+                {memberAvatarPreview && (
+                  <img
+                    src={memberAvatarPreview}
+                    alt="Preview"
+                    className="h-12 w-12 rounded-xl object-cover"
+                  />
+                )}
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setMemberModalOpen(false)}
+                  className="rounded-full border border-[#DADCE0] px-5 py-2 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#34A853] px-6 py-2 text-xs font-bold text-white"
+                >
+                  Save Member
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,55 @@
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+
+const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
+
+export async function GET(request: NextRequest) {
+  const cookieStore = await cookies();
+  let accessToken = cookieStore.get("gdg_access_token")?.value;
+  const refreshToken = cookieStore.get("gdg_refresh_token")?.value;
+
+  if (!accessToken && !refreshToken) {
+    return NextResponse.json({ detail: "Not authenticated" }, { status: 401 });
+  }
+
+  if (accessToken) {
+    const meRes = await fetch(`${BACKEND_API_URL}/users/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    if (meRes.ok) {
+      const user = await meRes.json();
+      return NextResponse.json({ user });
+    }
+  }
+
+  if (refreshToken) {
+    const refreshRes = await fetch(`${BACKEND_API_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (refreshRes.ok) {
+      const tokens = await refreshRes.json();
+      accessToken = tokens.access_token;
+      const meRes = await fetch(`${BACKEND_API_URL}/users/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      if (meRes.ok) {
+        const user = await meRes.json();
+        const res = NextResponse.json({ user });
+        res.cookies.set("gdg_access_token", tokens.access_token, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: request.nextUrl.protocol === "https:",
+          path: "/",
+          maxAge: 60 * 60,
+        });
+        return res;
+      }
+    }
+  }
+
+  return NextResponse.json({ detail: "Session expired" }, { status: 401 });
+}

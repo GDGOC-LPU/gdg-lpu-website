@@ -1,0 +1,95 @@
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+
+const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
+
+async function proxyRequest(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> }
+) {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("gdg_access_token")?.value;
+
+  if (!accessToken) {
+    return NextResponse.json({ detail: "Authentication required" }, { status: 401 });
+  }
+
+  const { path } = await context.params;
+  const joinedPath = path.join("/");
+  const search = request.nextUrl.search;
+  const targetUrl = `${BACKEND_API_URL}/${joinedPath}${search}`;
+
+  const contentType = request.headers.get("content-type") || "";
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+  };
+
+  let body: BodyInit | undefined;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    if (contentType.includes("multipart/form-data")) {
+      body = await request.formData();
+    } else {
+      headers["Content-Type"] = "application/json";
+      const text = await request.text();
+      if (text) body = text;
+    }
+  }
+
+  let backendRes = await fetch(targetUrl, {
+    method: request.method,
+    headers,
+    body,
+    cache: "no-store",
+    redirect: "manual",
+  });
+
+  if (backendRes.status === 307 || backendRes.status === 308) {
+    const location = backendRes.headers.get("location");
+    if (location) {
+      const redirectUrl = location.startsWith("http")
+        ? location
+        : `${new URL(BACKEND_API_URL).origin}${location}`;
+      backendRes = await fetch(redirectUrl, {
+        method: request.method,
+        headers,
+        body,
+        cache: "no-store",
+      });
+    }
+  }
+
+  if (request.method !== "GET" && backendRes.ok) {
+    revalidatePath("/");
+    revalidatePath("/events");
+    revalidatePath("/team");
+    revalidatePath("/projects");
+    revalidatePath("/resources");
+    revalidatePath("/about");
+    revalidatePath("/join");
+  }
+
+  const resContentType = backendRes.headers.get("content-type") || "";
+  if (resContentType.includes("application/json")) {
+    const data = await backendRes.json();
+    return NextResponse.json(data, { status: backendRes.status });
+  }
+  const text = await backendRes.text();
+  return new NextResponse(text, { status: backendRes.status });
+}
+
+export async function GET(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(req, ctx);
+}
+export async function POST(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(req, ctx);
+}
+export async function PATCH(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(req, ctx);
+}
+export async function PUT(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(req, ctx);
+}
+export async function DELETE(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  return proxyRequest(req, ctx);
+}
