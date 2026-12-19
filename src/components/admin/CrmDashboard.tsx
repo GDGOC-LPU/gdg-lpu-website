@@ -546,7 +546,8 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               alt="GDG LPU"
               width={32}
               height={32}
-              className="h-7 w-auto object-contain"
+              style={{ width: "auto" }}
+              className="h-7 object-contain"
             />
             <span className="text-sm font-bold tracking-tight">GDG LPU CRM</span>
           </Link>

@@ -35,7 +35,8 @@ export function Footer({ siteContent }: FooterProps) {
                 alt="GDG LPU"
                 width={44}
                 height={44}
-                className="h-10 w-auto object-contain"
+                style={{ width: "auto" }}
+                className="h-10 object-contain"
               />
               <div>
                 <p className="text-lg font-bold tracking-tight">GDG LPU</p>

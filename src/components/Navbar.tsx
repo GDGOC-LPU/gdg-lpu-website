@@ -29,7 +29,8 @@ export function Navbar() {
             alt="GDG LPU Official Logo"
             width={40}
             height={40}
-            className="h-9 w-auto object-contain"
+            style={{ width: "auto" }}
+            className="h-9 object-contain"
             priority
           />
           <div className="flex flex-col">

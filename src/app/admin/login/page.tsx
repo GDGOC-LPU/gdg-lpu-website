@@ -54,7 +54,8 @@ export default function AdminLoginPage() {
             alt="GDG LPU"
             width={40}
             height={40}
-            className="h-9 w-auto object-contain"
+            style={{ width: "auto" }}
+            className="h-9 object-contain"
           />
           <div>
             <h1 className="text-xl font-bold text-[#202124]">GDG LPU CRM Portal</h1>
