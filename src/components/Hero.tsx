@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, Calendar, Code2, ExternalLink, GitBranch, Sparkles, Terminal, Users } from "lucide-react";
+import { ArrowRight, Calendar, ExternalLink, GitBranch, Sparkles } from "lucide-react";
 
 export function Hero() {
   return (
@@ -77,40 +77,6 @@ export function Hero() {
                 className="h-auto w-full object-cover"
                 priority
               />
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-[#E8EAED] bg-[#202124] p-4 text-xs text-white shadow-sm">
-              <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#EA4335]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#FBBC04]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#34A853]" />
-                </div>
-                <span className="font-mono text-[11px] text-white/60">gdg-lpu.ts</span>
-              </div>
-              <pre className="overflow-x-auto font-mono leading-relaxed text-[#E8EAED]">
-                <code>{`const chapter = {
-  name: "GDG on Campus LPU",
-  location: "Phagwara, Punjab",
-  pillars: ["Learn", "Build", "Connect", "Innovate"],
-  openToAllStudents: true,
-};`}</code>
-              </pre>
-            </div>
-
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <div className="animate-float-slow flex items-center gap-2 rounded-xl border border-[#E8EAED] bg-white px-3 py-2.5 shadow-2xs">
-                <Code2 className="h-4 w-4 text-[#4285F4]" />
-                <span className="text-xs font-medium">Open Source</span>
-              </div>
-              <div className="flex items-center gap-2 rounded-xl border border-[#E8EAED] bg-white px-3 py-2.5 shadow-2xs">
-                <Terminal className="h-4 w-4 text-[#EA4335]" />
-                <span className="text-xs font-medium">Hackathons</span>
-              </div>
-              <div className="flex items-center gap-2 rounded-xl border border-[#E8EAED] bg-white px-3 py-2.5 shadow-2xs">
-                <Users className="h-4 w-4 text-[#34A853]" />
-                <span className="text-xs font-medium">Peer Mentors</span>
-              </div>
             </div>
 
             <div className="pointer-events-none absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#E8EAED] bg-white shadow-md">
