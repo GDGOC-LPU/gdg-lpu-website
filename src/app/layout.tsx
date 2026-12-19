@@ -8,6 +8,21 @@ export const metadata: Metadata = {
   icons: {
     icon: "/brand/gdg-lpu-logo.png",
   },
+  openGraph: {
+    title: "GDG LPU — Google Developer Groups on Campus, Lovely Professional University",
+    description:
+      "A community of developers, creators and problem solvers at Lovely Professional University. Learn. Build. Connect. Innovate.",
+    url: "https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/",
+    siteName: "GDG LPU",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@Gdglpu",
+    title: "GDG LPU — Learn. Build. Connect. Innovate.",
+    description:
+      "Google Developer Groups on Campus at Lovely Professional University, Phagwara, Punjab.",
+  },
 };
 
 export default function RootLayout({

@@ -47,18 +47,21 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     "To create an inclusive environment where students can learn, experiment, collaborate and grow as technology creators.",
   vision:
     "To empower the next generation of developers and innovators through knowledge sharing, collaboration and real-world experiences.",
-  join_us_url: "",
+  join_us_url: "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj",
   contact_email: "",
   stats_members: "[Number]",
   stats_events: "[Number]",
   stats_projects: "[Number]",
   stats_workshops: "[Number]",
   social_links: {
-    instagram: "",
-    linkedin: "",
-    github: "",
-    facebook: "",
-    twitter: "",
+    instagram: "https://www.instagram.com/gdglpu/",
+    linkedin: "https://www.linkedin.com/company/gdglpu/",
+    github: "https://github.com/GDGOC-LPU",
+    facebook: "https://www.facebook.com/gdglpu/",
+    twitter: "https://x.com/Gdglpu",
+    whatsapp: "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj",
+    gdg_community:
+      "https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/",
   },
 };
 

@@ -53,12 +53,14 @@ export function Navbar() {
               </Link>
             );
           })}
-          <Link
-            href="/join"
+          <a
+            href="https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"
+            target="_blank"
+            rel="noopener noreferrer"
             className="ml-3 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold tracking-wide text-white shadow-sm transition-all hover:bg-[#1967D2] hover:shadow-md"
           >
             JOIN OUR COMMUNITY
-          </Link>
+          </a>
         </nav>
 
         <button
@@ -93,13 +95,15 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/join"
+            <a
+              href="https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}
               className="mt-3 block rounded-full bg-[#4285F4] px-5 py-3 text-center text-xs font-bold tracking-wide text-white shadow-sm"
             >
               JOIN OUR COMMUNITY
-            </Link>
+            </a>
           </div>
         </div>
       )}

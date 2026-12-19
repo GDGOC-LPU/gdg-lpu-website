@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Globe, Lock, Mail, Share2 } from "lucide-react";
+import { Calendar, GitBranch, Globe, Lock, Mail, MessageCircle, Share2 } from "lucide-react";
 import type { SiteContent } from "@/lib/types";
 
 interface FooterProps {
@@ -9,19 +9,24 @@ interface FooterProps {
 
 export function Footer({ siteContent }: FooterProps) {
   const socials = siteContent?.social_links || {
-    instagram: "",
-    linkedin: "",
-    github: "",
-    facebook: "",
-    twitter: "",
+    instagram: "https://www.instagram.com/gdglpu/",
+    linkedin: "https://www.linkedin.com/company/gdglpu/",
+    github: "https://github.com/GDGOC-LPU",
+    facebook: "https://www.facebook.com/gdglpu/",
+    twitter: "https://x.com/Gdglpu",
+    whatsapp: "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj",
+    gdg_community:
+      "https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/",
   };
 
   const socialItems = [
-    { name: "Instagram", url: socials.instagram, icon: Share2 },
-    { name: "LinkedIn", url: socials.linkedin, icon: Globe },
-    { name: "GitHub", url: socials.github, icon: Globe },
-    { name: "Facebook", url: socials.facebook, icon: Share2 },
-    { name: "X / Twitter", url: socials.twitter, icon: Globe },
+    { name: "WhatsApp Community", url: socials.whatsapp || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj", icon: MessageCircle },
+    { name: "GDG Community", url: socials.gdg_community || "https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/", icon: Calendar },
+    { name: "GitHub", url: socials.github || "https://github.com/GDGOC-LPU", icon: GitBranch },
+    { name: "LinkedIn", url: socials.linkedin || "https://www.linkedin.com/company/gdglpu/", icon: Globe },
+    { name: "Instagram", url: socials.instagram || "https://www.instagram.com/gdglpu/", icon: Share2 },
+    { name: "X / Twitter", url: socials.twitter || "https://x.com/Gdglpu", icon: Globe },
+    { name: "Facebook", url: socials.facebook || "https://www.facebook.com/gdglpu/", icon: Share2 },
   ];
 
   return (
@@ -102,6 +107,7 @@ export function Footer({ siteContent }: FooterProps) {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`GDG LPU on ${item.name}`}
                       className="inline-flex items-center gap-2 rounded-full border border-[#E8EAED] bg-white px-3.5 py-2 text-xs font-medium text-[#202124] shadow-xs transition-all hover:border-[#4285F4] hover:text-[#4285F4]"
                     >
                       <Icon className="h-3.5 w-3.5" />

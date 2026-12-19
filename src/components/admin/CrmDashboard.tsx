@@ -107,6 +107,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     department: "",
     github_url: "",
     linkedin_url: "",
+    instagram_url: "",
     twitter_url: "",
     website_url: "",
     display_order: 0,
@@ -127,6 +128,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     bio: "",
     linkedin_url: "",
     github_url: "",
+    instagram_url: "",
     twitter_url: "",
     display_order: 0,
     is_active: true,
@@ -338,6 +340,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       department: "",
       github_url: "",
       linkedin_url: "",
+      instagram_url: "",
       twitter_url: "",
       website_url: "",
       display_order: organisers.length,
@@ -358,6 +361,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       department: org.department || "",
       github_url: org.github_url || "",
       linkedin_url: org.linkedin_url || "",
+      instagram_url: org.instagram_url || "",
       twitter_url: org.twitter_url || "",
       website_url: org.website_url || "",
       display_order: org.display_order,
@@ -438,6 +442,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       bio: "",
       linkedin_url: "",
       github_url: "",
+      instagram_url: "",
       twitter_url: "",
       display_order: members.length,
       is_active: true,
@@ -457,6 +462,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       bio: m.bio || "",
       linkedin_url: m.linkedin_url || "",
       github_url: m.github_url || "",
+      instagram_url: m.instagram_url || "",
       twitter_url: m.twitter_url || "",
       display_order: m.display_order,
       is_active: m.is_active,
@@ -1362,7 +1368,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                 onChange={(e) => setOrgForm({ ...orgForm, bio: e.target.value })}
                 className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <input
                   placeholder="LinkedIn URL"
                   value={orgForm.linkedin_url}
@@ -1373,6 +1379,12 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                   placeholder="GitHub URL"
                   value={orgForm.github_url}
                   onChange={(e) => setOrgForm({ ...orgForm, github_url: e.target.value })}
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder="Instagram URL"
+                  value={orgForm.instagram_url}
+                  onChange={(e) => setOrgForm({ ...orgForm, instagram_url: e.target.value })}
                   className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
                 />
               </div>
@@ -1486,7 +1498,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                 onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
                 className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <input
                   placeholder="LinkedIn URL"
                   value={memberForm.linkedin_url}
@@ -1497,6 +1509,12 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                   placeholder="GitHub URL"
                   value={memberForm.github_url}
                   onChange={(e) => setMemberForm({ ...memberForm, github_url: e.target.value })}
+                  className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder="Instagram URL"
+                  value={memberForm.instagram_url}
+                  onChange={(e) => setMemberForm({ ...memberForm, instagram_url: e.target.value })}
                   className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
                 />
               </div>

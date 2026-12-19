@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ExternalLink, GitBranch, Globe, Users } from "lucide-react";
+import { ExternalLink, GitBranch, Globe, Share2, Users } from "lucide-react";
 import type { OrganiserItem, TeamDepartment, TeamMember } from "@/lib/types";
 
 interface TeamProps {
@@ -116,6 +116,17 @@ export function Team({ organisers, departments, members, backendOrigin }: TeamPr
                         aria-label={`${org.full_name} GitHub`}
                       >
                         <GitBranch className="h-4 w-4" />
+                      </a>
+                    )}
+                    {org.instagram_url && (
+                      <a
+                        href={org.instagram_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg p-2 text-[#5F6368] transition-colors hover:bg-[#FCE8E6] hover:text-[#EA4335]"
+                        aria-label={`${org.full_name} Instagram`}
+                      >
+                        <Share2 className="h-4 w-4" />
                       </a>
                     )}
                     {org.website_url && (
@@ -243,6 +254,17 @@ export function Team({ organisers, departments, members, backendOrigin }: TeamPr
                         aria-label={`${member.full_name} GitHub`}
                       >
                         <GitBranch className="h-4 w-4" />
+                      </a>
+                    )}
+                    {member.instagram_url && (
+                      <a
+                        href={member.instagram_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg p-1.5 text-[#5F6368] hover:bg-[#FCE8E6] hover:text-[#EA4335]"
+                        aria-label={`${member.full_name} Instagram`}
+                      >
+                        <Share2 className="h-4 w-4" />
                       </a>
                     )}
                   </div>

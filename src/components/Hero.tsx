@@ -1,6 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, Calendar, Code2, Sparkles, Terminal, Users } from "lucide-react";
+import { ArrowRight, Calendar, Code2, ExternalLink, GitBranch, Sparkles, Terminal, Users } from "lucide-react";
 
 export function Hero() {
   return (
@@ -34,21 +33,36 @@ export function Hero() {
             technology, build meaningful projects and shape the future.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link
-              href="/join"
+          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <a
+              href="https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-7 py-3.5 text-sm font-bold tracking-wide text-white shadow-sm transition-all hover:bg-[#1967D2] hover:shadow-md"
             >
-              EXPLORE OUR COMMUNITY
+              JOIN OUR COMMUNITY
               <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/events"
-              className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-7 py-3.5 text-sm font-bold tracking-wide text-[#202124] transition-all hover:border-[#4285F4] hover:bg-[#F8F9FA]"
+            </a>
+            <a
+              href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-6 py-3.5 text-sm font-bold tracking-wide text-[#202124] transition-all hover:border-[#4285F4] hover:bg-[#F8F9FA]"
             >
               <Calendar className="h-4 w-4 text-[#4285F4]" />
-              UPCOMING EVENTS
-            </Link>
+              EXPLORE EVENTS
+              <ExternalLink className="h-3.5 w-3.5 text-[#5F6368]" />
+            </a>
+            <a
+              href="https://github.com/GDGOC-LPU"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GDG LPU GitHub Organization"
+              className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-5 py-3.5 text-sm font-bold tracking-wide text-[#202124] transition-all hover:border-[#202124] hover:bg-[#F8F9FA]"
+            >
+              <GitBranch className="h-4 w-4 text-[#202124]" />
+              GITHUB
+            </a>
           </div>
         </div>
 

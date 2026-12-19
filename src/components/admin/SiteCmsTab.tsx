@@ -274,10 +274,12 @@ export function SiteCmsTab({
             </div>
           </div>
 
-          <div className="grid gap-3 md:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
-            {(["instagram", "linkedin", "github", "facebook", "twitter"] as const).map((net) => (
+          <div className="grid gap-3 md:col-span-2 sm:grid-cols-3 lg:grid-cols-4">
+            {(["instagram", "linkedin", "github", "facebook", "twitter", "whatsapp", "gdg_community"] as const).map((net) => (
               <div key={net}>
-                <label className="text-xs font-bold capitalize text-[#202124]">{net}</label>
+                <label className="text-xs font-bold capitalize text-[#202124]">
+                  {net.replace("_", " ")}
+                </label>
                 <input
                   type="text"
                   value={contentForm.social_links[net] || ""}
@@ -287,7 +289,7 @@ export function SiteCmsTab({
                       social_links: { ...contentForm.social_links, [net]: e.target.value },
                     })
                   }
-                  placeholder={`https://${net}.com/...`}
+                  placeholder={`https://...`}
                   className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-xs"
                 />
               </div>

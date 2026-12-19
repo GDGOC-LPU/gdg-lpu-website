@@ -1,11 +1,12 @@
-import Link from "next/link";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { Calendar, ExternalLink, GitBranch } from "lucide-react";
 
 interface JoinCommunityProps {
   joinUrl?: string;
 }
 
 export function JoinCommunity({ joinUrl }: JoinCommunityProps) {
+  const whatsappUrl = joinUrl?.trim() || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj";
+
   return (
     <section className="py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -23,26 +24,34 @@ export function JoinCommunity({ joinUrl }: JoinCommunityProps) {
             <p className="mt-4 text-base text-white/80 sm:text-lg">
               Join a community that learns together, builds together and grows together.
             </p>
-            <div className="mt-8 flex justify-center">
-              {joinUrl ? (
-                <a
-                  href={joinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-8 py-4 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-[#1967D2]"
-                >
-                  JOIN GDG LPU
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              ) : (
-                <Link
-                  href="/join"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-8 py-4 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-[#1967D2]"
-                >
-                  JOIN GDG LPU
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-7 py-3.5 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-[#1967D2]"
+              >
+                JOIN OUR COMMUNITY
+                <ExternalLink className="h-4 w-4" />
+              </a>
+              <a
+                href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold tracking-wide text-white transition-all hover:bg-white/20"
+              >
+                <Calendar className="h-4 w-4" />
+                EXPLORE EVENTS
+              </a>
+              <a
+                href="https://github.com/GDGOC-LPU"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold tracking-wide text-white transition-all hover:bg-white/20"
+              >
+                <GitBranch className="h-4 w-4" />
+                GITHUB
+              </a>
             </div>
           </div>
         </div>

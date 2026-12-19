@@ -78,22 +78,34 @@ export default async function JoinPage() {
               Membership is completely free. Use the official chapter registration link below when
               open.
             </p>
-            <div className="mt-6 flex justify-center">
-              {joinUrl ? (
-                <a
-                  href={joinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-8 py-3.5 text-sm font-bold text-white hover:bg-[#1967D2]"
-                >
-                  JOIN THE COMMUNITY
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-8 py-3.5 text-sm font-bold text-white/90">
-                  JOIN THE COMMUNITY (Registration URL configurable in CRM Settings)
-                </span>
-              )}
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <a
+                href={joinUrl || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-8 py-3.5 text-sm font-bold text-white hover:bg-[#1967D2]"
+              >
+                JOIN OUR COMMUNITY
+                <ExternalLink className="h-4 w-4" />
+              </a>
+              <a
+                href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/20"
+              >
+                EXPLORE EVENTS
+                <ExternalLink className="h-4 w-4" />
+              </a>
+              <a
+                href="https://github.com/GDGOC-LPU"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/20"
+              >
+                GITHUB
+                <ExternalLink className="h-4 w-4" />
+              </a>
             </div>
           </div>
         </section>

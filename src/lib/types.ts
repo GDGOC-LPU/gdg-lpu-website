@@ -41,6 +41,7 @@ export interface OrganiserItem {
   profile_picture?: string | null;
   github_url?: string | null;
   linkedin_url?: string | null;
+  instagram_url?: string | null;
   twitter_url?: string | null;
   website_url?: string | null;
   display_order: number;
@@ -70,6 +71,7 @@ export interface TeamMember {
   profile_picture?: string | null;
   linkedin_url?: string | null;
   github_url?: string | null;
+  instagram_url?: string | null;
   twitter_url?: string | null;
   display_order: number;
   is_active: boolean;
@@ -134,6 +136,8 @@ export interface SiteContent {
     github: string;
     facebook: string;
     twitter: string;
+    whatsapp?: string;
+    gdg_community?: string;
   };
 }
 
