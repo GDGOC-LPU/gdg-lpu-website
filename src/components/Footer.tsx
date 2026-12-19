@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, GitBranch, Globe, Lock, Mail, MessageCircle, Share2 } from "lucide-react";
+import { Calendar, GitBranch, Globe, Mail, MessageCircle, Share2 } from "lucide-react";
 import type { SiteContent } from "@/lib/types";
 
 interface FooterProps {
@@ -74,12 +74,12 @@ export function Footer({ siteContent }: FooterProps) {
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               {[
-                { href: "/about", label: "About" },
+                { href: "/about", label: "About Us" },
                 { href: "/events", label: "Events" },
-                { href: "/team", label: "Team" },
+                { href: "/team", label: "Our Team" },
                 { href: "/projects", label: "Projects" },
                 { href: "/resources", label: "Resources" },
-                { href: "/join", label: "Join Us" },
+                { href: "/contact", label: "Contact" },
               ].map((item) => (
                 <li key={item.href}>
                   <Link
@@ -126,15 +126,6 @@ export function Footer({ siteContent }: FooterProps) {
                   </span>
                 );
               })}
-            </div>
-            <div className="mt-6">
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5F6368] hover:text-[#202124]"
-              >
-                <Lock className="h-3.5 w-3.5" />
-                Organizer CRM Portal
-              </Link>
             </div>
           </div>
         </div>

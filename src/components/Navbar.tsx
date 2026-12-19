@@ -8,12 +8,12 @@ import { useState } from "react";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
+  { href: "/about", label: "About Us" },
   { href: "/events", label: "Events" },
-  { href: "/team", label: "Team" },
+  { href: "/team", label: "Our Team" },
   { href: "/projects", label: "Projects" },
   { href: "/resources", label: "Resources" },
-  { href: "/join", label: "Join Us" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function Navbar() {
@@ -54,12 +54,20 @@ export function Navbar() {
             );
           })}
           <a
+            href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-2 rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-bold tracking-wide text-[#202124] transition-all hover:border-[#4285F4] hover:text-[#4285F4]"
+          >
+            Explore Events
+          </a>
+          <a
             href="https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-3 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold tracking-wide text-white shadow-sm transition-all hover:bg-[#1967D2] hover:shadow-md"
+            className="ml-2 rounded-full bg-[#4285F4] px-4 py-2 text-xs font-bold tracking-wide text-white shadow-sm transition-all hover:bg-[#1967D2] hover:shadow-md"
           >
-            JOIN OUR COMMUNITY
+            Join Our Community
           </a>
         </nav>
 
@@ -96,13 +104,22 @@ export function Navbar() {
               );
             })}
             <a
+              href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="mt-3 block rounded-full border border-[#DADCE0] bg-white px-5 py-3 text-center text-xs font-bold tracking-wide text-[#202124]"
+            >
+              Explore Events
+            </a>
+            <a
               href="https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}
-              className="mt-3 block rounded-full bg-[#4285F4] px-5 py-3 text-center text-xs font-bold tracking-wide text-white shadow-sm"
+              className="mt-2 block rounded-full bg-[#4285F4] px-5 py-3 text-center text-xs font-bold tracking-wide text-white shadow-sm"
             >
-              JOIN OUR COMMUNITY
+              Join Our Community
             </a>
           </div>
         </div>
