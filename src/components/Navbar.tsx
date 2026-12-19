@@ -23,22 +23,16 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#E8EAED] bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-90">
+        <Link href="/" className="flex items-center transition-opacity hover:opacity-90">
           <Image
             src="/brand/gdg-lpu-logo.png"
             alt="GDG LPU Official Logo"
-            width={40}
+            width={160}
             height={40}
             style={{ width: "auto" }}
             className="h-9 object-contain"
             priority
           />
-          <div className="flex flex-col">
-            <span className="text-base font-bold tracking-tight text-[#202124]">GDG LPU</span>
-            <span className="hidden text-[11px] font-medium text-[#5F6368] sm:block">
-              GDG on Campus · LPU
-            </span>
-          </div>
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary Navigation">
