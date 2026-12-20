@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { safeJson } from "@/lib/safeJson";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
@@ -18,8 +19,10 @@ export async function GET(request: NextRequest) {
       cache: "no-store",
     });
     if (meRes.ok) {
-      const user = await meRes.json();
-      return NextResponse.json({ user });
+      const parsed = await safeJson(meRes);
+      if (parsed.ok) {
+        return NextResponse.json({ user: parsed.data });
+      }
     }
   }
 
@@ -30,26 +33,31 @@ export async function GET(request: NextRequest) {
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
     if (refreshRes.ok) {
-      const tokens = await refreshRes.json();
-      accessToken = tokens.access_token;
-      const meRes = await fetch(`${BACKEND_API_URL}/users/me`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store",
-      });
-      if (meRes.ok) {
-        const user = await meRes.json();
-        const res = NextResponse.json({ user });
-        res.cookies.set("gdg_access_token", tokens.access_token, {
-          httpOnly: true,
-          sameSite: "lax",
-          secure:
-            request.headers.get("x-forwarded-proto") === "https" ||
-            request.nextUrl.protocol === "https:" ||
-            process.env.COOKIE_SECURE === "true",
-          path: "/",
-          maxAge: 60 * 60,
+      const refreshParsed = await safeJson<{ access_token?: string }>(refreshRes);
+      if (refreshParsed.ok && refreshParsed.data.access_token) {
+        const tokens = refreshParsed.data;
+        accessToken = tokens.access_token;
+        const meRes = await fetch(`${BACKEND_API_URL}/users/me`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: "no-store",
         });
-        return res;
+        if (meRes.ok) {
+          const meParsed = await safeJson(meRes);
+          if (meParsed.ok) {
+            const res = NextResponse.json({ user: meParsed.data });
+            res.cookies.set("gdg_access_token", tokens.access_token!, {
+              httpOnly: true,
+              sameSite: "lax",
+              secure:
+                request.headers.get("x-forwarded-proto") === "https" ||
+                request.nextUrl.protocol === "https:" ||
+                process.env.COOKIE_SECURE === "true",
+              path: "/",
+              maxAge: 60 * 60,
+            });
+            return res;
+          }
+        }
       }
     }
   }

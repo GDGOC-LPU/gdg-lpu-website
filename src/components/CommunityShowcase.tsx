@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Award, Code2, Megaphone, Sparkles, Terminal } from "lucide-react";
+import { ProfileCard } from "@/components/ProfileCard";
 import { resolveMediaUrl } from "@/lib/api";
 import type { AnnouncementItem, OrganiserItem, ProjectItem } from "@/lib/types";
 
@@ -164,38 +165,22 @@ export function CommunityShowcase({
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {organisers.slice(0, 4).map((org) => {
-                const avatar = resolveMediaUrl(org.profile_picture);
-                const initials = org.full_name
-                  .split(" ")
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() || "")
-                  .join("");
-                return (
-                  <div
-                    key={org.id}
-                    className="flex items-center gap-3 rounded-2xl border border-[#E8EAED] bg-white p-4"
-                  >
-                    {avatar ? (
-                      <img
-                        src={avatar}
-                        alt={org.full_name}
-                        className="h-12 w-12 rounded-xl object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#4285F4] text-sm font-bold text-white">
-                        {initials || "GD"}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#202124]">{org.full_name}</p>
-                      <p className="truncate text-xs font-medium text-[#5F6368]">{org.role}</p>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {organisers.slice(0, 4).map((org) => (
+                <ProfileCard
+                  key={org.id}
+                  name={org.full_name}
+                  role={org.role}
+                  department={org.department}
+                  bio={org.bio}
+                  profilePicture={org.profile_picture}
+                  linkedinUrl={org.linkedin_url}
+                  githubUrl={org.github_url}
+                  portfolioUrl={org.website_url}
+                  instagramUrl={org.instagram_url}
+                  isOrganizer
+                />
+              ))}
             </div>
           </div>
         )}

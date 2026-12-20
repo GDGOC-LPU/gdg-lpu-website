@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeJson } from "@/lib/safeJson";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
@@ -11,15 +12,24 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    const data = await backendRes.json();
-    if (!backendRes.ok) {
-      return NextResponse.json(data, { status: backendRes.status });
+    const parsed = await safeJson<{ access_token?: string; refresh_token?: string; detail?: string }>(backendRes);
+    if (!parsed.ok) {
+      return NextResponse.json(
+        { detail: parsed.detail },
+        { status: backendRes.status >= 400 ? backendRes.status : 502 }
+      );
+    }
+
+    const data = parsed.data;
+    if (!backendRes.ok || !data.access_token) {
+      return NextResponse.json(data, { status: backendRes.ok ? 502 : backendRes.status });
     }
 
     const meRes = await fetch(`${BACKEND_API_URL}/users/me`, {
       headers: { Authorization: `Bearer ${data.access_token}` },
     });
-    const user = meRes.ok ? await meRes.json() : null;
+    const meParsed = meRes.ok ? await safeJson(meRes) : null;
+    const user = meParsed && meParsed.ok ? meParsed.data : null;
 
     const response = NextResponse.json({ success: true, user });
     const isHttps =

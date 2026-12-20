@@ -73,6 +73,8 @@ export interface TeamMember {
   github_url?: string | null;
   instagram_url?: string | null;
   twitter_url?: string | null;
+  portfolio_url?: string | null;
+  website_url?: string | null;
   display_order: number;
   is_active: boolean;
   is_visible: boolean;
