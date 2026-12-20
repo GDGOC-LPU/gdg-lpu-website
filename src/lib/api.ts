@@ -55,7 +55,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   stats_workshops: "[Number]",
   social_links: {
     instagram: "https://www.instagram.com/gdglpu/",
-    linkedin: "https://www.linkedin.com/company/gdglpu/",
+    linkedin: "https://www.linkedin.com/company/gdgoclpu/",
     github: "https://github.com/GDGOC-LPU",
     facebook: "https://www.facebook.com/gdglpu/",
     twitter: "https://x.com/Gdglpu",

@@ -10,7 +10,7 @@ interface FooterProps {
 export function Footer({ siteContent }: FooterProps) {
   const socials = siteContent?.social_links || {
     instagram: "https://www.instagram.com/gdglpu/",
-    linkedin: "https://www.linkedin.com/company/gdglpu/",
+    linkedin: "https://www.linkedin.com/company/gdgoclpu/",
     github: "https://github.com/GDGOC-LPU",
     facebook: "https://www.facebook.com/gdglpu/",
     twitter: "https://x.com/Gdglpu",
@@ -23,7 +23,7 @@ export function Footer({ siteContent }: FooterProps) {
     { name: "WhatsApp Community", url: socials.whatsapp || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj", icon: MessageCircle },
     { name: "GDG Community", url: socials.gdg_community || "https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/", icon: Calendar },
     { name: "GitHub", url: socials.github || "https://github.com/GDGOC-LPU", icon: GitBranch },
-    { name: "LinkedIn", url: socials.linkedin || "https://www.linkedin.com/company/gdglpu/", icon: Globe },
+    { name: "LinkedIn", url: socials.linkedin || "https://www.linkedin.com/company/gdgoclpu/", icon: Globe },
     { name: "Instagram", url: socials.instagram || "https://www.instagram.com/gdglpu/", icon: Share2 },
     { name: "X / Twitter", url: socials.twitter || "https://x.com/Gdglpu", icon: Globe },
     { name: "Facebook", url: socials.facebook || "https://www.facebook.com/gdglpu/", icon: Share2 },

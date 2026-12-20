@@ -39,7 +39,7 @@ export default async function ContactPage() {
     {
       name: "LinkedIn",
       description: "Connect with GDG LPU leadership and campus updates.",
-      url: socials.linkedin || "https://www.linkedin.com/company/gdglpu/",
+      url: socials.linkedin || "https://www.linkedin.com/company/gdgoclpu/",
       icon: Globe,
       color: "text-[#1967D2]",
       bg: "bg-[#E8F0FE]",
