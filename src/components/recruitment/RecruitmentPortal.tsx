@@ -12,6 +12,7 @@ import {
   Send,
   Upload,
 } from "lucide-react";
+import { formatApiError } from "@/lib/formatApiError";
 import { getRoleSpecificQuestions, MOTIVATION_QUESTIONS, type RoleQuestion } from "./roleQuestions";
 
 interface RoleCfg {
@@ -225,8 +226,9 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
 
     if (currentStep === 3) {
       for (const q of MOTIVATION_QUESTIONS) {
-        if (q.required && (!form[q.key] || form[q.key].trim().length < 5)) {
-          errs[q.key] = "Please provide a complete response.";
+        const minLen = q.key === "weekly_time_and_deadlines" ? 5 : 10;
+        if (q.required && (!form[q.key] || form[q.key].trim().length < minLen)) {
+          errs[q.key] = `Please provide at least ${minLen} characters.`;
         }
       }
     }
@@ -287,10 +289,7 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = Array.isArray(data.detail)
-          ? data.detail.map((d: { msg?: string }) => d.msg).join(" ")
-          : data.detail || "Submission failed.";
-        setError(msg);
+        setError(formatApiError(data, "Submission failed."));
         return;
       }
       localStorage.removeItem(DRAFT_STORAGE_KEY);

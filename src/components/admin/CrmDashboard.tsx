@@ -41,6 +41,7 @@ import type {
   UserItem,
 } from "@/lib/types";
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
+import { formatApiError } from "@/lib/formatApiError";
 import { ApplicationsTab } from "./ApplicationsTab";
 import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
@@ -250,7 +251,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       await loadAllData();
     } else {
       const err = await res.json().catch(() => ({}));
-      notify("error", err.detail || "Failed to create user.");
+      notify("error", formatApiError(err, "Failed to create user."));
     }
   }
 
@@ -337,7 +338,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      notify("error", err.detail || "Failed to save event.");
+      notify("error", formatApiError(err, "Failed to save event."));
       return;
     }
 

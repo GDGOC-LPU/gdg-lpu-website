@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
+import { formatApiError } from "@/lib/formatApiError";
 
 const ORGANIZER_ROLES = new Set([
   "super_admin",
@@ -34,7 +35,7 @@ export default function OrganizerLoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.detail || data.message || "Invalid credentials");
+        setError(formatApiError(data, "Invalid credentials"));
         return;
       }
       const roles: string[] = data.user?.roles || [];

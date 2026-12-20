@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink, Eye, Search, Settings, UserCheck, X } from "lucide-react";
+import { formatApiError } from "@/lib/formatApiError";
 import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
 import type { TeamDepartment } from "@/lib/types";
 
@@ -182,7 +183,7 @@ export function RecruitmentTab({
       await onRefreshAll();
     } else {
       const err = await res.json().catch(() => ({}));
-      onNotify("error", err.detail || "Onboarding failed.");
+      onNotify("error", formatApiError(err, "Onboarding failed."));
     }
   }
 

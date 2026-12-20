@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Loader2, Upload, UserPlus } from "lucide-react";
+import { formatApiError } from "@/lib/formatApiError";
 
 interface FormConfig {
   personal_email_required: boolean;
@@ -90,7 +91,7 @@ export default function TeamRegisterPage() {
         });
         if (!upRes.ok) {
           const upErr = await upRes.json().catch(() => ({}));
-          setError(upErr.detail || "Profile picture upload failed.");
+          setError(formatApiError(upErr, "Profile picture upload failed."));
           setLoading(false);
           return;
         }
@@ -117,10 +118,7 @@ export default function TeamRegisterPage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const detail = Array.isArray(data.detail)
-          ? data.detail.map((d: { msg?: string }) => d.msg).join(" ")
-          : data.detail || data.message || "Validation failed.";
-        setError(detail);
+        setError(formatApiError(data, "Validation failed."));
         return;
       }
 

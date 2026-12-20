@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, Eye, HelpCircle, PauseCircle, Search, ShieldOff, X } from "lucide-react";
+import { formatApiError } from "@/lib/formatApiError";
 import type { TeamApplicationItem, TeamDepartment } from "@/lib/types";
 
 interface ApplicationsTabProps {
@@ -102,7 +103,7 @@ export function ApplicationsTab({
       await onRefresh();
     } else {
       const err = await res.json().catch(() => ({}));
-      onNotify("error", err.detail || "Failed to approve application.");
+      onNotify("error", formatApiError(err, "Failed to approve application."));
     }
   }
 

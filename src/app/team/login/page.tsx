@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
+import { formatApiError } from "@/lib/formatApiError";
 
 export default function TeamLoginPage() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function TeamLoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.detail || data.message || "Invalid credentials or pending approval.");
+        setError(formatApiError(data, "Invalid credentials or pending approval."));
         return;
       }
       router.push("/team/dashboard");

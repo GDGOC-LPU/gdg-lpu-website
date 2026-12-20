@@ -4,6 +4,18 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
+const ALLOWED_CRM_PREFIXES = new Set([
+  "events",
+  "organisers",
+  "team",
+  "cms",
+  "users",
+  "team-portal",
+  "recruitment",
+  "speakers",
+  "sponsors",
+]);
+
 async function proxyRequest(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
@@ -16,6 +28,14 @@ async function proxyRequest(
   }
 
   const { path } = await context.params;
+  if (
+    path.length === 0 ||
+    path.some((seg) => seg === ".." || seg === "." || seg.includes("\\") || seg.includes("\0")) ||
+    !ALLOWED_CRM_PREFIXES.has(path[0])
+  ) {
+    return NextResponse.json({ detail: "Invalid API route" }, { status: 400 });
+  }
+
   const joinedPath = path.join("/");
   const search = request.nextUrl.search;
   const targetUrl = `${BACKEND_API_URL}/${joinedPath}${search}`;
