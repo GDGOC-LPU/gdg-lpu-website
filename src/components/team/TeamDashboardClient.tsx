@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BookOpen, Calendar, CheckCircle2, ExternalLink, LogOut, Megaphone, Save, Upload } from "lucide-react";
+import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 
 interface TeamDashboardData {
   profile: {
@@ -280,6 +281,8 @@ export function TeamDashboardClient({
                 )}
               </div>
             </div>
+
+            <ChangePasswordCard />
           </div>
         </div>
       </main>

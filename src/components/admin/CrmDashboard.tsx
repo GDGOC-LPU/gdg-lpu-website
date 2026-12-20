@@ -44,6 +44,7 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
 import { formatApiError } from "@/lib/formatApiError";
+import { AccountSecurityPanel } from "./AccountSecurityPanel";
 import { ApplicationsTab } from "./ApplicationsTab";
 import { BulkMailTab } from "./BulkMailTab";
 import { ProfileTab } from "./ProfileTab";
@@ -174,6 +175,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   const [memberAvatarPreview, setMemberAvatarPreview] = useState<string | null>(null);
 
   const roles = initialUser.roles || [];
+  const isStrictSuperAdmin = roles.includes("super_admin");
   const isSuperAdmin = roles.includes("super_admin") || roles.includes("admin");
   const canManageEvents = isSuperAdmin || roles.includes("organizer") || roles.includes("event_manager");
   const canManageContent = isSuperAdmin || roles.includes("organizer") || roles.includes("content_manager");
@@ -755,6 +757,20 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {currentUser.force_password_reset && activeTab !== "profile" && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FBBC04] bg-[#FEF7E0] px-5 py-4 text-xs text-[#B06000]">
+              <span className="font-bold">
+                Security Notice: A Super Admin requires you to update your password before continuing.
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab("profile")}
+                className="rounded-full bg-[#B06000] px-4 py-1.5 font-bold text-white"
+              >
+                Change Password Now
+              </button>
+            </div>
+          )}
           {/* OVERVIEW TAB */}
           {activeTab === "overview" && (
             <div className="space-y-8">
@@ -979,6 +995,16 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                   </tbody>
                 </table>
               </div>
+
+              {isStrictSuperAdmin && (
+                <div className="pt-4">
+                  <AccountSecurityPanel
+                    users={users}
+                    onRefreshUsers={loadAllData}
+                    onNotify={notify}
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1341,6 +1367,16 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                   </tbody>
                 </table>
               </div>
+
+              {isStrictSuperAdmin && (
+                <div className="pt-4">
+                  <AccountSecurityPanel
+                    users={users}
+                    onRefreshUsers={loadAllData}
+                    onNotify={notify}
+                  />
+                </div>
+              )}
             </div>
           )}
 
