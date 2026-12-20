@@ -451,7 +451,13 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       }),
     });
     if (!res.ok) {
-      notify("error", "Failed to save organiser.");
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        notify("error", "Session expired. Please sign in again.");
+        router.push("/organizer/login");
+        return;
+      }
+      notify("error", formatApiError(err, "Failed to save organiser."));
       return;
     }
     const saved: OrganiserItem = await res.json();
@@ -557,7 +563,13 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       }),
     });
     if (!res.ok) {
-      notify("error", "Failed to save team member.");
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        notify("error", "Session expired. Please sign in again.");
+        router.push("/organizer/login");
+        return;
+      }
+      notify("error", formatApiError(err, "Failed to save team member."));
       return;
     }
     const saved: TeamMember = await res.json();
