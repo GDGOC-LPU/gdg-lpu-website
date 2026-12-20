@@ -130,7 +130,12 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   // Organiser modal state
   const [orgModalOpen, setOrgModalOpen] = useState(false);
   const [editingOrg, setEditingOrg] = useState<OrganiserItem | null>(null);
+  const [orgSearch, setOrgSearch] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const [pickerUserSearch, setPickerUserSearch] = useState("");
   const [orgForm, setOrgForm] = useState({
+    user_id: "",
     full_name: "",
     role: "",
     bio: "",
@@ -390,7 +395,9 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   // Organiser handlers
   function openCreateOrg() {
     setEditingOrg(null);
+    setPickerUserSearch("");
     setOrgForm({
+      user_id: "",
       full_name: "",
       role: "",
       bio: "",
@@ -412,6 +419,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   function openEditOrg(org: OrganiserItem) {
     setEditingOrg(org);
     setOrgForm({
+      user_id: "",
       full_name: org.full_name,
       role: org.role,
       bio: org.bio || "",
@@ -437,7 +445,10 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(orgForm),
+      body: JSON.stringify({
+        ...orgForm,
+        user_id: orgForm.user_id || undefined,
+      }),
     });
     if (!res.ok) {
       notify("error", "Failed to save organiser.");
@@ -492,6 +503,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
   function openCreateMember() {
     setEditingMember(null);
+    setPickerUserSearch("");
     setMemberForm({
       user_id: "",
       full_name: "",
@@ -961,21 +973,42 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
           {/* ORGANISERS TAB */}
           {activeTab === "organisers" && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-bold">Chapter Organisers</h2>
-                {canManageTeam && (
-                  <button
-                    type="button"
-                    onClick={openCreateOrg}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white"
-                  >
-                    <Plus className="h-4 w-4" /> Add Organiser
-                  </button>
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#5F6368]" />
+                    <input
+                      value={orgSearch}
+                      onChange={(e) => setOrgSearch(e.target.value)}
+                      placeholder="Search organisers..."
+                      className="rounded-xl border border-[#DADCE0] bg-white py-2 pl-9 pr-3 text-xs"
+                    />
+                  </div>
+                  {canManageTeam && (
+                    <button
+                      type="button"
+                      onClick={openCreateOrg}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white"
+                    >
+                      <Plus className="h-4 w-4" /> Add Organiser
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {organisers.map((org) => {
+                {organisers
+                  .filter((org) => {
+                    const q = orgSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      org.full_name.toLowerCase().includes(q) ||
+                      org.role.toLowerCase().includes(q) ||
+                      (org.department || "").toLowerCase().includes(q)
+                    );
+                  })
+                  .map((org) => {
                   const avatar = resolveImg(org.profile_picture, backendOrigin);
                   return (
                     <div
@@ -1071,21 +1104,42 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-lg font-bold">Team Members</h2>
-                  {canManageTeam && (
-                    <button
-                      type="button"
-                      onClick={openCreateMember}
-                      className="inline-flex items-center gap-2 rounded-full bg-[#34A853] px-5 py-2.5 text-xs font-bold text-white"
-                    >
-                      <Plus className="h-4 w-4" /> Add Team Member
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#5F6368]" />
+                      <input
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                        placeholder="Search team members..."
+                        className="rounded-xl border border-[#DADCE0] bg-white py-2 pl-9 pr-3 text-xs"
+                      />
+                    </div>
+                    {canManageTeam && (
+                      <button
+                        type="button"
+                        onClick={openCreateMember}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#34A853] px-5 py-2.5 text-xs font-bold text-white"
+                      >
+                        <Plus className="h-4 w-4" /> Add Team Member
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {members.map((m) => {
+                  {members
+                    .filter((m) => {
+                      const q = memberSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        m.full_name.toLowerCase().includes(q) ||
+                        m.designation.toLowerCase().includes(q) ||
+                        (m.department_name || "").toLowerCase().includes(q)
+                      );
+                    })
+                    .map((m) => {
                     const avatar = resolveImg(m.profile_picture, backendOrigin);
                     return (
                       <div
@@ -1171,34 +1225,84 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
           {/* USERS & RBAC TAB */}
           {activeTab === "users" && isSuperAdmin && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-bold">Users & Role Management</h2>
-                <button
-                  type="button"
-                  onClick={() => setManualUserModal(true)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add User
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#5F6368]" />
+                    <input
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Search registered users..."
+                      className="rounded-xl border border-[#DADCE0] bg-white py-2 pl-9 pr-3 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setManualUserModal(true)}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add User
+                  </button>
+                </div>
               </div>
               <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
                     <tr>
                       <th className="px-5 py-3.5">User</th>
-                      <th className="px-5 py-3.5">Email</th>
+                      <th className="px-5 py-3.5">Contact & Bio</th>
                       <th className="px-5 py-3.5">Current Role</th>
                       <th className="px-5 py-3.5">Assign Role</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F3F4]">
-                    {users.map((u) => (
+                    {users
+                      .filter((u) => {
+                        const q = userSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          `${u.first_name} ${u.last_name}`.toLowerCase().includes(q) ||
+                          u.email.toLowerCase().includes(q) ||
+                          (u.designation || "").toLowerCase().includes(q) ||
+                          u.roles.join(" ").toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => {
+                        const uAvatar = resolveImg(u.profile_picture, backendOrigin);
+                        return (
                       <tr key={u.id}>
-                        <td className="px-5 py-4 font-bold">
-                          {u.first_name} {u.last_name}
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            {uAvatar ? (
+                              <img
+                                src={uAvatar}
+                                alt={`${u.first_name} ${u.last_name}`}
+                                className="h-10 w-10 rounded-full border border-[#FBBC04] object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8F0FE] text-xs font-bold text-[#1967D2]">
+                                {(u.first_name?.[0] || "U").toUpperCase()}
+                              </span>
+                            )}
+                            <div>
+                              <p className="font-bold">
+                                {u.first_name} {u.last_name}
+                              </p>
+                              {u.designation && (
+                                <p className="text-[11px] font-semibold text-[#4285F4]">
+                                  {u.designation}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </td>
-                        <td className="px-5 py-4 text-xs text-[#5F6368]">{u.email}</td>
+                        <td className="px-5 py-4 text-xs text-[#5F6368]">
+                          <p className="font-medium text-[#202124]">{u.email}</p>
+                          <p>{u.phone}</p>
+                          {u.bio && <p className="mt-1 line-clamp-1 max-w-xs text-[11px]">{u.bio}</p>}
+                        </td>
                         <td className="px-5 py-4">
                           <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-bold text-[#1967D2]">
                             {u.roles.join(", ")}
@@ -1220,7 +1324,8 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                           </select>
                         </td>
                       </tr>
-                    ))}
+                        );
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -1507,6 +1612,63 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               </button>
             </div>
             <form onSubmit={submitOrganiser} className="mt-5 space-y-3">
+              {!editingOrg && users.length > 0 && (
+                <div className="space-y-2 rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-3">
+                  <label className="text-xs font-bold text-[#5F6368]">
+                    Search & Select Registered User from DB (auto-fills all details & assigns organizer role)
+                  </label>
+                  <input
+                    value={pickerUserSearch}
+                    onChange={(e) => setPickerUserSearch(e.target.value)}
+                    placeholder="Search user by name or email..."
+                    className="w-full rounded-xl border border-[#DADCE0] bg-white px-3 py-2 text-xs"
+                  />
+                  <select
+                    value={orgForm.user_id}
+                    onChange={(e) => {
+                      const uid = e.target.value;
+                      const picked = users.find((u) => u.id === uid);
+                      if (!picked) {
+                        setOrgForm({ ...orgForm, user_id: "" });
+                        return;
+                      }
+                      const socials = (picked.socials || {}) as Record<string, string | undefined>;
+                      setOrgForm({
+                        ...orgForm,
+                        user_id: picked.id,
+                        full_name: `${picked.first_name} ${picked.last_name}`.trim(),
+                        role: picked.designation || orgForm.role || "Organizer",
+                        bio: picked.bio || orgForm.bio,
+                        linkedin_url: socials.linkedin || orgForm.linkedin_url,
+                        github_url: socials.github || orgForm.github_url,
+                        instagram_url: socials.instagram || orgForm.instagram_url,
+                        twitter_url: socials.twitter || orgForm.twitter_url,
+                        website_url: socials.website || orgForm.website_url,
+                      });
+                      if (picked.profile_picture) {
+                        setOrgAvatarPreview(resolveImg(picked.profile_picture, backendOrigin));
+                      }
+                    }}
+                    className="w-full rounded-xl border border-[#DADCE0] bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="">-- Or enter manually below --</option>
+                    {users
+                      .filter((u) => {
+                        const q = pickerUserSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          `${u.first_name} ${u.last_name}`.toLowerCase().includes(q) ||
+                          u.email.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.first_name} {u.last_name} ({u.email})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
               <input
                 required
                 placeholder="Full Name"
@@ -1626,10 +1788,16 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
             </div>
             <form onSubmit={submitMember} className="mt-5 space-y-3">
               {!editingMember && users.length > 0 && (
-                <div>
+                <div className="space-y-2 rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-3">
                   <label className="text-xs font-bold text-[#5F6368]">
-                    Select Existing User from DB (auto-fills profile & assigns role)
+                    Search & Select Registered User from DB (auto-fills all details & assigns role)
                   </label>
+                  <input
+                    value={pickerUserSearch}
+                    onChange={(e) => setPickerUserSearch(e.target.value)}
+                    placeholder="Search user by name or email..."
+                    className="w-full rounded-xl border border-[#DADCE0] bg-white px-3 py-2 text-xs"
+                  />
                   <select
                     value={memberForm.user_id}
                     onChange={(e) => {
@@ -1644,22 +1812,34 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                         ...memberForm,
                         user_id: picked.id,
                         full_name: `${picked.first_name} ${picked.last_name}`.trim(),
+                        designation: picked.designation || memberForm.designation || "Team Member",
+                        bio: picked.bio || memberForm.bio,
                         linkedin_url: socials.linkedin || memberForm.linkedin_url,
                         github_url: socials.github || memberForm.github_url,
                         instagram_url: socials.instagram || memberForm.instagram_url,
+                        twitter_url: socials.twitter || memberForm.twitter_url,
                       });
                       if (picked.profile_picture) {
                         setMemberAvatarPreview(resolveImg(picked.profile_picture, backendOrigin));
                       }
                     }}
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-[#DADCE0] bg-white px-3 py-2 text-sm"
                   >
                     <option value="">-- Or enter manually below --</option>
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.first_name} {u.last_name} ({u.email})
-                      </option>
-                    ))}
+                    {users
+                      .filter((u) => {
+                        const q = pickerUserSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          `${u.first_name} ${u.last_name}`.toLowerCase().includes(q) ||
+                          u.email.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.first_name} {u.last_name} ({u.email})
+                        </option>
+                      ))}
                   </select>
                 </div>
               )}
