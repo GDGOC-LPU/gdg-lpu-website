@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, Eye, FileText, Search, Settings, UserCheck, X } from "lucide-react";
+import { Download, ExternalLink, Eye, Search, Settings, UserCheck, X } from "lucide-react";
 import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
 import type { TeamDepartment } from "@/lib/types";
 
@@ -10,36 +10,30 @@ export interface RecruitmentAppItem {
   application_code: string;
   full_name: string;
   registration_number: string;
-  university_email: string;
+  personal_email: string;
   mobile_number: string;
   course: string;
   school_department: string;
   year_of_study: string;
   semester: string;
+  cgpa: number;
+  linkedin_url: string;
+  github_url: string;
+  portfolio_url: string;
   first_department: string;
   first_role: string;
   second_department?: string | null;
   second_role?: string | null;
-  why_join: string;
-  why_department: string;
+  why_join_and_department: string;
   suitability: string;
-  skills_contribution: string;
-  previous_team_work: string;
   proud_project: string;
-  hope_to_learn: string;
-  weekly_hours: string;
-  handle_deadlines: string;
-  additional_notes?: string | null;
+  contribute_and_learn: string;
+  weekly_time_and_deadlines: string;
   role_specific_answers: Record<string, string>;
-  resume_filename?: string | null;
-  has_resume: boolean;
-  linkedin_url?: string | null;
-  github_url?: string | null;
-  portfolio_url?: string | null;
+  resume_url: string;
   behance_url?: string | null;
   dribbble_url?: string | null;
-  drive_portfolio_url?: string | null;
-  project_links?: string | null;
+  other_samples?: string | null;
   status: string;
   assigned_reviewer?: string | null;
   reviewed_by?: string | null;
@@ -117,7 +111,7 @@ export function RecruitmentTab({
       if (deptFilter !== "ALL" && a.first_department !== deptFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
-        const hay = `${a.full_name} ${a.registration_number} ${a.university_email} ${a.application_code} ${a.first_role}`.toLowerCase();
+        const hay = `${a.full_name} ${a.registration_number} ${a.personal_email} ${a.application_code} ${a.first_role}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -209,7 +203,6 @@ export function RecruitmentTab({
 
   return (
     <div className="space-y-6">
-      {/* Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {STAGES.map((st) => (
@@ -244,7 +237,6 @@ export function RecruitmentTab({
         </div>
       </div>
 
-      {/* Config Panel */}
       {showConfig && config && (
         <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs space-y-4">
           <h3 className="text-base font-bold">Recruitment Configuration</h3>
@@ -257,14 +249,16 @@ export function RecruitmentTab({
               />
               Recruitment Open
             </label>
-            <label className="flex items-center gap-2 text-xs font-bold">
+            <div>
+              <label className="text-xs font-bold">Max CGPA Scale</label>
               <input
-                type="checkbox"
-                checked={config.resume_required}
-                onChange={(e) => setConfig({ ...config, resume_required: e.target.checked })}
+                type="number"
+                step="0.5"
+                value={config.max_cgpa || 10}
+                onChange={(e) => setConfig({ ...config, max_cgpa: Number(e.target.value) })}
+                className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
               />
-              Resume PDF Required
-            </label>
+            </div>
             <div>
               <label className="text-xs font-bold">Application Deadline</label>
               <input
@@ -298,7 +292,6 @@ export function RecruitmentTab({
         </div>
       )}
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6368]" />
@@ -320,13 +313,12 @@ export function RecruitmentTab({
         </select>
       </div>
 
-      {/* Applications Table */}
       <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
             <tr>
               <th className="px-4 py-3">Applicant</th>
-              <th className="px-4 py-3">Reg No. & Course</th>
+              <th className="px-4 py-3">Reg No., Course & CGPA</th>
               <th className="px-4 py-3">Preferred Dept & Role</th>
               <th className="px-4 py-3">Submitted</th>
               <th className="px-4 py-3">Status</th>
@@ -338,11 +330,11 @@ export function RecruitmentTab({
               <tr key={app.id} className="hover:bg-[#F8F9FA]/60">
                 <td className="px-4 py-3">
                   <p className="font-bold text-[#202124]">{app.full_name}</p>
-                  <p className="text-xs text-[#5F6368]">{app.university_email}</p>
+                  <p className="text-xs text-[#5F6368]">{app.personal_email}</p>
                   <p className="font-mono text-[11px] text-[#4285F4]">{app.application_code}</p>
                 </td>
                 <td className="px-4 py-3 text-xs">
-                  <p className="font-mono font-bold">{app.registration_number}</p>
+                  <p className="font-mono font-bold">{app.registration_number} · CGPA: {app.cgpa}</p>
                   <p className="text-[#5F6368]">{app.course} ({app.year_of_study})</p>
                 </td>
                 <td className="px-4 py-3 text-xs">
@@ -381,7 +373,6 @@ export function RecruitmentTab({
         </table>
       </div>
 
-      {/* DETAIL & REVIEW MODAL */}
       {detailApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl space-y-5">
@@ -393,29 +384,32 @@ export function RecruitmentTab({
               <button type="button" onClick={() => setDetailApp(null)}><X className="h-5 w-5" /></button>
             </div>
 
-            <div className="grid gap-3 rounded-2xl bg-[#F8F9FA] p-4 text-xs sm:grid-cols-2">
+            <div className="grid gap-3 rounded-2xl bg-[#F8F9FA] p-4 text-xs sm:grid-cols-2 break-all">
               <p><strong>Reg No:</strong> {detailApp.registration_number}</p>
-              <p><strong>Email:</strong> {detailApp.university_email}</p>
+              <p><strong>Personal Email:</strong> {detailApp.personal_email}</p>
               <p><strong>Mobile:</strong> {detailApp.mobile_number}</p>
-              <p><strong>Academic:</strong> {detailApp.course} · {detailApp.year_of_study} (Sem {detailApp.semester})</p>
-              {detailApp.has_resume && (
+              <p><strong>Academic:</strong> {detailApp.course} · {detailApp.year_of_study} (Sem {detailApp.semester}) · <strong>CGPA: {detailApp.cgpa}</strong></p>
+              <p><a href={detailApp.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">LinkedIn</a></p>
+              <p><a href={detailApp.github_url} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">GitHub</a></p>
+              <p><a href={detailApp.portfolio_url} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">Portfolio</a></p>
+              {detailApp.resume_url && (
                 <a
-                  href={`/api/crm/recruitment/applications/${detailApp.id}/resume`}
+                  href={detailApp.resume_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-bold text-[#4285F4] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-bold text-[#34A853] hover:underline"
                 >
-                  <FileText className="h-4 w-4" />
-                  View / Download Resume PDF ({detailApp.resume_filename})
+                  Open Resume Link <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
             </div>
 
             <div className="space-y-2 text-xs">
-              <p><strong>Why GDG LPU:</strong> {detailApp.why_join}</p>
+              <p><strong>Why GDG LPU & Dept:</strong> {detailApp.why_join_and_department}</p>
               <p><strong>Suitability:</strong> {detailApp.suitability}</p>
               <p><strong>Proud Project:</strong> {detailApp.proud_project}</p>
-              <p><strong>Weekly Availability:</strong> {detailApp.weekly_hours}</p>
+              <p><strong>Contribute & Learn:</strong> {detailApp.contribute_and_learn}</p>
+              <p><strong>Weekly Time & Deadlines:</strong> {detailApp.weekly_time_and_deadlines}</p>
               {Object.entries(detailApp.role_specific_answers).map(([k, v]) => (
                 v ? <p key={k}><strong>{k}:</strong> {v}</p> : null
               ))}
@@ -434,7 +428,7 @@ export function RecruitmentTab({
                   <option value="REJECTED">Rejected</option>
                 </select>
                 <input placeholder="Assign Reviewer" value={reviewForm.assigned_reviewer} onChange={(e) => setReviewForm({ ...reviewForm, assigned_reviewer: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-                <input type="datetime-local" placeholder="Interview Date/Time" value={reviewForm.interview_at} onChange={(e) => setReviewForm({ ...reviewForm, interview_at: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+                <input type="datetime-local" value={reviewForm.interview_at} onChange={(e) => setReviewForm({ ...reviewForm, interview_at: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
                 <input placeholder="Rejection Reason / Info Message" value={reviewForm.rejection_reason} onChange={(e) => setReviewForm({ ...reviewForm, rejection_reason: e.target.value, info_request_message: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
               </div>
               <textarea rows={2} placeholder="Private Internal Review Notes" value={reviewForm.internal_notes} onChange={(e) => setReviewForm({ ...reviewForm, internal_notes: e.target.value })} className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
@@ -451,7 +445,6 @@ export function RecruitmentTab({
         </div>
       )}
 
-      {/* ONBOARD MODAL */}
       {onboardApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 const BACKEND_API_KEY = process.env.BACKEND_API_KEY || "";
 
-const ALLOWED_PATHS = new Set(["config", "upload-avatar", "upload-resume", "apply", "status"]);
+const ALLOWED_PATHS = new Set(["config", "upload-avatar", "apply", "status"]);
 
 async function handle(
   request: NextRequest,

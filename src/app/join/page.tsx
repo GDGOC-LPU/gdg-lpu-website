@@ -22,8 +22,7 @@ async function getRecruitmentConfig(): Promise<RecruitmentConfig> {
   return {
     is_open: true,
     deadline: "",
-    resume_required: true,
-    max_resume_mb: 5,
+    max_cgpa: 10.0,
     departments: [],
   };
 }
