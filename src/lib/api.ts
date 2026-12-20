@@ -48,7 +48,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   vision:
     "To empower the next generation of developers and innovators through knowledge sharing, collaboration and real-world experiences.",
   join_us_url: "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj",
-  contact_email: "",
+  contact_email: "contact@gdglpu.in",
   stats_members: "[Number]",
   stats_events: "[Number]",
   stats_projects: "[Number]",
