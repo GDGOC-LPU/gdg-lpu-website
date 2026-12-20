@@ -1,0 +1,483 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Download, Eye, FileText, Search, Settings, UserCheck, X } from "lucide-react";
+import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
+import type { TeamDepartment } from "@/lib/types";
+
+export interface RecruitmentAppItem {
+  id: string;
+  application_code: string;
+  full_name: string;
+  registration_number: string;
+  university_email: string;
+  mobile_number: string;
+  course: string;
+  school_department: string;
+  year_of_study: string;
+  semester: string;
+  first_department: string;
+  first_role: string;
+  second_department?: string | null;
+  second_role?: string | null;
+  why_join: string;
+  why_department: string;
+  suitability: string;
+  skills_contribution: string;
+  previous_team_work: string;
+  proud_project: string;
+  hope_to_learn: string;
+  weekly_hours: string;
+  handle_deadlines: string;
+  additional_notes?: string | null;
+  role_specific_answers: Record<string, string>;
+  resume_filename?: string | null;
+  has_resume: boolean;
+  linkedin_url?: string | null;
+  github_url?: string | null;
+  portfolio_url?: string | null;
+  behance_url?: string | null;
+  dribbble_url?: string | null;
+  drive_portfolio_url?: string | null;
+  project_links?: string | null;
+  status: string;
+  assigned_reviewer?: string | null;
+  reviewed_by?: string | null;
+  interview_at?: string | null;
+  rejection_reason?: string | null;
+  info_request_message?: string | null;
+  internal_notes?: string | null;
+  onboarded: boolean;
+  created_at: string;
+}
+
+const STAGES = [
+  { id: "ALL", label: "All Applications" },
+  { id: "PENDING_REVIEW", label: "Pending Review" },
+  { id: "SHORTLISTED", label: "Shortlisted" },
+  { id: "INTERVIEW_SCHEDULED", label: "Interview Scheduled" },
+  { id: "SELECTED", label: "Selected" },
+  { id: "REJECTED", label: "Rejected" },
+  { id: "ON_HOLD", label: "On Hold" },
+];
+
+export function RecruitmentTab({
+  departments,
+  onNotify,
+  onRefreshAll,
+}: {
+  departments: TeamDepartment[];
+  onNotify: (type: "success" | "error", msg: string) => void;
+  onRefreshAll: () => Promise<void>;
+}) {
+  const [apps, setApps] = useState<RecruitmentAppItem[]>([]);
+  const [config, setConfig] = useState<RecruitmentConfig | null>(null);
+  const [stage, setStage] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [deptFilter, setDeptFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest">("newest");
+
+  const [detailApp, setDetailApp] = useState<RecruitmentAppItem | null>(null);
+  const [onboardApp, setOnboardApp] = useState<RecruitmentAppItem | null>(null);
+  const [showConfig, setShowConfig] = useState(false);
+
+  const [reviewForm, setReviewForm] = useState({
+    status: "SHORTLISTED",
+    assigned_reviewer: "",
+    interview_at: "",
+    rejection_reason: "",
+    info_request_message: "",
+    internal_notes: "",
+  });
+
+  const [onboardForm, setOnboardForm] = useState({
+    department_id: "",
+    department_name: "",
+    designation: "",
+    permissions: "view_resources,edit_own_profile",
+    internal_notes: "",
+  });
+
+  const loadRecruitment = useCallback(async () => {
+    const [aRes, cRes] = await Promise.all([
+      fetch(`/api/crm/recruitment/applications?sort_by=${sortBy}`),
+      fetch("/api/crm/recruitment/config"),
+    ]);
+    if (aRes.ok) setApps(await aRes.json());
+    if (cRes.ok) setConfig(await cRes.json());
+  }, [sortBy]);
+
+  useEffect(() => {
+    loadRecruitment();
+  }, [loadRecruitment]);
+
+  const filtered = useMemo(() => {
+    return apps.filter((a) => {
+      if (stage !== "ALL" && a.status !== stage) return false;
+      if (deptFilter !== "ALL" && a.first_department !== deptFilter) return false;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const hay = `${a.full_name} ${a.registration_number} ${a.university_email} ${a.application_code} ${a.first_role}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [apps, stage, deptFilter, search]);
+
+  function openDetail(app: RecruitmentAppItem) {
+    setDetailApp(app);
+    setReviewForm({
+      status: app.status,
+      assigned_reviewer: app.assigned_reviewer || "",
+      interview_at: app.interview_at || "",
+      rejection_reason: app.rejection_reason || "",
+      info_request_message: app.info_request_message || "",
+      internal_notes: app.internal_notes || "",
+    });
+  }
+
+  async function submitReview(e: React.FormEvent) {
+    e.preventDefault();
+    if (!detailApp) return;
+    const res = await fetch(`/api/crm/recruitment/applications/${detailApp.id}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reviewForm),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setDetailApp(updated);
+      onNotify("success", `Application updated to ${updated.status}.`);
+      await loadRecruitment();
+    } else {
+      onNotify("error", "Failed to save review.");
+    }
+  }
+
+  function openOnboard(app: RecruitmentAppItem) {
+    const matched = departments.find((d) => d.name.toLowerCase() === app.first_department.toLowerCase());
+    setOnboardForm({
+      department_id: matched?.id || departments[0]?.id || "",
+      department_name: matched?.name || app.first_department,
+      designation: app.first_role,
+      permissions: "view_resources,edit_own_profile",
+      internal_notes: "",
+    });
+    setOnboardApp(app);
+  }
+
+  async function submitOnboard(e: React.FormEvent) {
+    e.preventDefault();
+    if (!onboardApp) return;
+    const res = await fetch(`/api/crm/recruitment/applications/${onboardApp.id}/onboard`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        department_id: onboardForm.department_id || null,
+        department_name: onboardForm.department_name,
+        designation: onboardForm.designation,
+        permissions: onboardForm.permissions.split(",").map((s) => s.trim()).filter(Boolean),
+        internal_notes: onboardForm.internal_notes || null,
+      }),
+    });
+    if (res.ok) {
+      setOnboardApp(null);
+      setDetailApp(null);
+      onNotify("success", "Applicant onboarded and added to Team Portal!");
+      await loadRecruitment();
+      await onRefreshAll();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      onNotify("error", err.detail || "Onboarding failed.");
+    }
+  }
+
+  async function saveConfig() {
+    if (!config) return;
+    const res = await fetch("/api/crm/recruitment/config", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(config),
+    });
+    if (res.ok) {
+      onNotify("success", "Recruitment settings saved.");
+      setShowConfig(false);
+    } else {
+      onNotify("error", "Failed to save recruitment settings.");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Controls Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {STAGES.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setStage(st.id)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
+                stage === st.id ? "bg-[#202124] text-white" : "border border-[#DADCE0] bg-white text-[#5F6368]"
+              }`}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowConfig((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-bold"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Recruitment Config
+          </button>
+          <a
+            href="/api/crm/recruitment/export"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#34A853] px-4 py-2 text-xs font-bold text-white"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </a>
+        </div>
+      </div>
+
+      {/* Config Panel */}
+      {showConfig && config && (
+        <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs space-y-4">
+          <h3 className="text-base font-bold">Recruitment Configuration</h3>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="flex items-center gap-2 text-xs font-bold">
+              <input
+                type="checkbox"
+                checked={config.is_open}
+                onChange={(e) => setConfig({ ...config, is_open: e.target.checked })}
+              />
+              Recruitment Open
+            </label>
+            <label className="flex items-center gap-2 text-xs font-bold">
+              <input
+                type="checkbox"
+                checked={config.resume_required}
+                onChange={(e) => setConfig({ ...config, resume_required: e.target.checked })}
+              />
+              Resume PDF Required
+            </label>
+            <div>
+              <label className="text-xs font-bold">Application Deadline</label>
+              <input
+                type="datetime-local"
+                value={config.deadline ? config.deadline.slice(0, 16) : ""}
+                onChange={(e) => setConfig({ ...config, deadline: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {config.departments.map((d, idx) => (
+              <label key={d.name} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs">
+                <input
+                  type="checkbox"
+                  checked={d.is_active}
+                  onChange={(e) => {
+                    const next = [...config.departments];
+                    next[idx] = { ...d, is_active: e.target.checked };
+                    setConfig({ ...config, departments: next });
+                  }}
+                />
+                {d.name}
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowConfig(false)} className="rounded-full border px-4 py-1.5 text-xs font-bold">Cancel</button>
+            <button type="button" onClick={saveConfig} className="rounded-full bg-[#4285F4] px-5 py-1.5 text-xs font-bold text-white">Save Config</button>
+          </div>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6368]" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, reg no, ID, role..."
+            className="w-full rounded-full border border-[#DADCE0] bg-white py-2 pl-10 pr-4 text-sm"
+          />
+        </div>
+        <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-semibold">
+          <option value="ALL">All Departments</option>
+          {config?.departments.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
+        </select>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as "newest" | "oldest")} className="rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-semibold">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+        </select>
+      </div>
+
+      {/* Applications Table */}
+      <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
+            <tr>
+              <th className="px-4 py-3">Applicant</th>
+              <th className="px-4 py-3">Reg No. & Course</th>
+              <th className="px-4 py-3">Preferred Dept & Role</th>
+              <th className="px-4 py-3">Submitted</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F1F3F4]">
+            {filtered.map((app) => (
+              <tr key={app.id} className="hover:bg-[#F8F9FA]/60">
+                <td className="px-4 py-3">
+                  <p className="font-bold text-[#202124]">{app.full_name}</p>
+                  <p className="text-xs text-[#5F6368]">{app.university_email}</p>
+                  <p className="font-mono text-[11px] text-[#4285F4]">{app.application_code}</p>
+                </td>
+                <td className="px-4 py-3 text-xs">
+                  <p className="font-mono font-bold">{app.registration_number}</p>
+                  <p className="text-[#5F6368]">{app.course} ({app.year_of_study})</p>
+                </td>
+                <td className="px-4 py-3 text-xs">
+                  <p className="font-bold">{app.first_role}</p>
+                  <p className="text-[#5F6368]">{app.first_department}</p>
+                </td>
+                <td className="px-4 py-3 text-xs text-[#5F6368]">
+                  {new Date(app.created_at).toLocaleDateString("en-IN")}
+                </td>
+                <td className="px-4 py-3">
+                  <span className="rounded-full bg-[#E8F0FE] px-2.5 py-1 text-[11px] font-bold text-[#1967D2]">
+                    {app.status}
+                  </span>
+                  {app.onboarded && (
+                    <span className="ml-1 rounded-full bg-[#E6F4EA] px-2 py-0.5 text-[10px] font-bold text-[#137333]">
+                      Onboarded
+                    </span>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button type="button" onClick={() => openDetail(app)} className="rounded-lg p-1.5 text-[#4285F4] hover:bg-[#E8F0FE]" title="Review">
+                      <Eye className="h-4 w-4" />
+                    </button>
+                    {app.status === "SELECTED" && !app.onboarded && (
+                      <button type="button" onClick={() => openOnboard(app)} className="inline-flex items-center gap-1 rounded-full bg-[#34A853] px-3 py-1 text-[11px] font-bold text-white">
+                        <UserCheck className="h-3 w-3" />
+                        Approve & Add to Team
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* DETAIL & REVIEW MODAL */}
+      {detailApp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl space-y-5">
+            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
+              <div>
+                <h2 className="text-lg font-bold">{detailApp.full_name} ({detailApp.application_code})</h2>
+                <p className="text-xs text-[#5F6368]">{detailApp.first_role} — {detailApp.first_department}</p>
+              </div>
+              <button type="button" onClick={() => setDetailApp(null)}><X className="h-5 w-5" /></button>
+            </div>
+
+            <div className="grid gap-3 rounded-2xl bg-[#F8F9FA] p-4 text-xs sm:grid-cols-2">
+              <p><strong>Reg No:</strong> {detailApp.registration_number}</p>
+              <p><strong>Email:</strong> {detailApp.university_email}</p>
+              <p><strong>Mobile:</strong> {detailApp.mobile_number}</p>
+              <p><strong>Academic:</strong> {detailApp.course} · {detailApp.year_of_study} (Sem {detailApp.semester})</p>
+              {detailApp.has_resume && (
+                <a
+                  href={`/api/crm/recruitment/applications/${detailApp.id}/resume`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-bold text-[#4285F4] hover:underline"
+                >
+                  <FileText className="h-4 w-4" />
+                  View / Download Resume PDF ({detailApp.resume_filename})
+                </a>
+              )}
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p><strong>Why GDG LPU:</strong> {detailApp.why_join}</p>
+              <p><strong>Suitability:</strong> {detailApp.suitability}</p>
+              <p><strong>Proud Project:</strong> {detailApp.proud_project}</p>
+              <p><strong>Weekly Availability:</strong> {detailApp.weekly_hours}</p>
+              {Object.entries(detailApp.role_specific_answers).map(([k, v]) => (
+                v ? <p key={k}><strong>{k}:</strong> {v}</p> : null
+              ))}
+            </div>
+
+            <form onSubmit={submitReview} className="space-y-3 border-t border-[#E8EAED] pt-4">
+              <h3 className="text-sm font-bold">Review & Update Status</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select value={reviewForm.status} onChange={(e) => setReviewForm({ ...reviewForm, status: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm">
+                  <option value="PENDING_REVIEW">Pending Review</option>
+                  <option value="SHORTLISTED">Shortlisted</option>
+                  <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
+                  <option value="SELECTED">Selected</option>
+                  <option value="ON_HOLD">On Hold</option>
+                  <option value="INFO_REQUESTED">Info Requested</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+                <input placeholder="Assign Reviewer" value={reviewForm.assigned_reviewer} onChange={(e) => setReviewForm({ ...reviewForm, assigned_reviewer: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+                <input type="datetime-local" placeholder="Interview Date/Time" value={reviewForm.interview_at} onChange={(e) => setReviewForm({ ...reviewForm, interview_at: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+                <input placeholder="Rejection Reason / Info Message" value={reviewForm.rejection_reason} onChange={(e) => setReviewForm({ ...reviewForm, rejection_reason: e.target.value, info_request_message: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+              </div>
+              <textarea rows={2} placeholder="Private Internal Review Notes" value={reviewForm.internal_notes} onChange={(e) => setReviewForm({ ...reviewForm, internal_notes: e.target.value })} className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
+              <div className="flex justify-between">
+                {detailApp.status === "SELECTED" && !detailApp.onboarded && (
+                  <button type="button" onClick={() => openOnboard(detailApp)} className="rounded-full bg-[#34A853] px-5 py-2 text-xs font-bold text-white">
+                    Approve & Add to Team
+                  </button>
+                )}
+                <button type="submit" className="ml-auto rounded-full bg-[#4285F4] px-6 py-2 text-xs font-bold text-white">Save Review</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ONBOARD MODAL */}
+      {onboardApp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold">Approve & Add {onboardApp.full_name} to Team</h2>
+            <form onSubmit={submitOnboard} className="mt-4 space-y-3">
+              <select
+                value={onboardForm.department_id}
+                onChange={(e) => {
+                  const dept = departments.find((d) => d.id === e.target.value);
+                  setOnboardForm({ ...onboardForm, department_id: e.target.value, department_name: dept?.name || onboardForm.department_name });
+                }}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              >
+                <option value="">Select Department</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+              <input required placeholder="Designation" value={onboardForm.designation} onChange={(e) => setOnboardForm({ ...onboardForm, designation: e.target.value })} className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+              <input placeholder="Permissions (comma-separated)" value={onboardForm.permissions} onChange={(e) => setOnboardForm({ ...onboardForm, permissions: e.target.value })} className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setOnboardApp(null)} className="rounded-full border px-4 py-2 text-xs font-bold">Cancel</button>
+                <button type="submit" className="rounded-full bg-[#34A853] px-5 py-2 text-xs font-bold text-white">Complete Onboarding</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

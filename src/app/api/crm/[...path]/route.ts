@@ -74,8 +74,12 @@ async function proxyRequest(
     const data = await backendRes.json();
     return NextResponse.json(data, { status: backendRes.status });
   }
-  const text = await backendRes.text();
-  return new NextResponse(text, { status: backendRes.status });
+  const buf = await backendRes.arrayBuffer();
+  const outHeaders: Record<string, string> = {};
+  if (resContentType) outHeaders["Content-Type"] = resContentType;
+  const disp = backendRes.headers.get("content-disposition");
+  if (disp) outHeaders["Content-Disposition"] = disp;
+  return new NextResponse(buf, { status: backendRes.status, headers: outHeaders });
 }
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {

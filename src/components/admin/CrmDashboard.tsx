@@ -42,9 +42,10 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
 import { ApplicationsTab } from "./ApplicationsTab";
+import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
-type TabId = "overview" | "applications" | "events" | "organisers" | "team" | "cms" | "users" | "audit";
+type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "users" | "audit";
 
 interface CrmDashboardProps {
   initialUser: UserItem;
@@ -575,7 +576,8 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; show?: boolean }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard, show: true },
-    { id: "applications", label: "Applications", icon: ClipboardList, show: isSuperAdmin || roles.includes("organizer") },
+    { id: "recruitment", label: "Recruitment", icon: UserCheck, show: isSuperAdmin || roles.includes("organizer") },
+    { id: "applications", label: "Team Signups", icon: ClipboardList, show: isSuperAdmin || roles.includes("organizer") },
     { id: "events", label: "Events", icon: Calendar, show: true },
     { id: "organisers", label: "Organisers", icon: UserCheck, show: true },
     { id: "team", label: "Team & Departments", icon: Users, show: true },
@@ -795,6 +797,15 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                 </div>
               </div>
             </div>
+          )}
+
+          {/* RECRUITMENT TAB */}
+          {activeTab === "recruitment" && (
+            <RecruitmentTab
+              departments={departments}
+              onNotify={notify}
+              onRefreshAll={loadAllData}
+            />
           )}
 
           {/* APPLICATIONS TAB */}

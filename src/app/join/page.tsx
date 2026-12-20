@@ -1,13 +1,40 @@
-import { CheckCircle2, Code2, ExternalLink, Sparkles, Users } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Sparkles, Users } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { RecruitmentPortal, type RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
 import { getSiteContent } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
+const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
+const BACKEND_API_KEY = process.env.BACKEND_API_KEY || "";
+
+async function getRecruitmentConfig(): Promise<RecruitmentConfig> {
+  try {
+    const res = await fetch(`${BACKEND_API_URL}/recruitment/config`, {
+      headers: { "X-API-KEY": BACKEND_API_KEY },
+      cache: "no-store",
+    });
+    if (res.ok) return (await res.json()) as RecruitmentConfig;
+  } catch {
+    // fallback below
+  }
+  return {
+    is_open: true,
+    deadline: "",
+    resume_required: true,
+    max_resume_mb: 5,
+    departments: [],
+  };
+}
+
 export default async function JoinPage() {
-  const siteContent = await getSiteContent();
-  const joinUrl = siteContent.join_us_url?.trim();
+  const [siteContent, recruitmentConfig] = await Promise.all([
+    getSiteContent(),
+    getRecruitmentConfig(),
+  ]);
+
+  const activeDepts = recruitmentConfig.departments.filter((d) => d.is_active);
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -16,96 +43,104 @@ export default async function JoinPage() {
         <section className="border-b border-[#E8EAED] bg-[#F8F9FA] py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <p className="text-xs font-bold uppercase tracking-widest text-[#4285F4]">
-              Membership · Free & Open to All Students
+              GDG LPU Team Recruitment
             </p>
             <h1 className="mt-2 text-4xl font-bold tracking-tight text-[#202124] sm:text-5xl">
               BE PART OF SOMETHING BIGGER.
             </h1>
-            <p className="mt-4 max-w-2xl text-base text-[#5F6368] sm:text-lg">
-              Whether you&apos;re an experienced developer or just starting your journey, there&apos;s
-              a place for you in GDG LPU.
+            <p className="mt-4 max-w-2xl text-lg font-medium text-[#202124]">
+              We&apos;re looking for passionate students who want to learn, create, collaborate and
+              make an impact.
             </p>
+            <p className="mt-2 max-w-2xl text-base text-[#5F6368]">
+              Whether you&apos;re a developer, designer, marketer, organizer, writer or creative
+              thinker, there&apos;s a place for you at GDG LPU.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <a
+                href="#apply-form"
+                className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#1967D2]"
+              >
+                APPLY TO JOIN GDG LPU
+              </a>
+              {recruitmentConfig.deadline && (
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-semibold text-[#5F6368]">
+                  <Clock className="h-4 w-4 text-[#EA4335]" />
+                  Deadline: {new Date(recruitmentConfig.deadline).toLocaleDateString("en-IN")}
+                </span>
+              )}
+            </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid gap-8 md:grid-cols-2">
-            <div className="rounded-3xl border border-[#E8EAED] bg-white p-8 shadow-xs">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F0FE]">
-                <Sparkles className="h-5 w-5 text-[#4285F4]" />
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-[#202124]">Why Join GDG LPU?</h2>
-              <ul className="mt-4 space-y-3 text-sm text-[#5F6368]">
-                <li className="flex items-start gap-2.5">
+        <section className="mx-auto max-w-7xl space-y-12 px-4 py-14 sm:px-6 lg:px-8">
+          {/* Open Departments & Process */}
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+              <Sparkles className="h-6 w-6 text-[#4285F4]" />
+              <h2 className="mt-3 text-lg font-bold">Recruitment Process</h2>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm text-[#5F6368]">
+                <li>Complete the 6-step application form below.</li>
+                <li>Role-specific portfolio & resume review.</li>
+                <li>Shortlisting & interview with GDG LPU leads.</li>
+                <li>Selection & official team onboarding.</li>
+              </ol>
+            </div>
+            <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+              <Users className="h-6 w-6 text-[#34A853]" />
+              <h2 className="mt-3 text-lg font-bold">Eligibility</h2>
+              <ul className="mt-3 space-y-2 text-sm text-[#5F6368]">
+                <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34A853]" />
-                  <span>Learn modern technologies directly through hands-on campus sessions.</span>
+                  <span>Enrolled student at Lovely Professional University.</span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34A853]" />
-                  <span>Build real projects with peers across Web, Android, AI/ML, and Cloud.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34A853]" />
-                  <span>Grow your portfolio with open-source contributions and hackathons.</span>
+                  <span>Committed to learning, collaboration, and community impact.</span>
                 </li>
               </ul>
             </div>
-
-            <div className="rounded-3xl border border-[#E8EAED] bg-white p-8 shadow-xs">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#E6F4EA]">
-                <Users className="h-5 w-5 text-[#34A853]" />
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-[#202124]">Who Can Participate?</h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#5F6368]">
-                All Lovely Professional University students — regardless of year, branch, or prior
-                coding experience. Designers, writers, builders, and curious beginners are equally
-                welcome.
-              </p>
-              <h3 className="mt-6 text-base font-bold text-[#202124]">Opportunities to Contribute</h3>
-              <p className="mt-2 text-sm text-[#5F6368]">
-                Speak at study jams, mentor juniors, contribute to community repositories, or help
-                organize campus hackathons.
+            <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+              <Calendar className="h-6 w-6 text-[#FBBC04]" />
+              <h2 className="mt-3 text-lg font-bold">Submission Instructions</h2>
+              <p className="mt-3 text-sm text-[#5F6368]">
+                Keep your LPU registration number, PDF resume, and relevant GitHub/design/social
+                work links ready. Your draft is saved automatically in your browser.
               </p>
             </div>
           </div>
 
-          <div className="mt-10 rounded-3xl border border-[#E8EAED] bg-[#202124] p-8 text-center text-white sm:p-12">
-            <Code2 className="mx-auto h-10 w-10 text-[#4285F4]" />
-            <h2 className="mt-4 text-2xl font-bold sm:text-3xl">
-              Ready to join GDG on Campus LPU?
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm text-white/80">
-              Membership is completely free. Use the official chapter registration link below when
-              open.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <a
-                href={joinUrl || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-8 py-3.5 text-sm font-bold text-white hover:bg-[#1967D2]"
-              >
-                JOIN OUR COMMUNITY
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <a
-                href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/20"
-              >
-                EXPLORE EVENTS
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <a
-                href="https://github.com/GDGOC-LPU"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/20"
-              >
-                GITHUB
-                <ExternalLink className="h-4 w-4" />
-              </a>
+          {activeDepts.length > 0 && (
+            <div className="rounded-3xl border border-[#E8EAED] bg-[#F8F9FA] p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-[#202124]">Open Departments & Roles</h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {activeDepts.map((dept) => (
+                  <div key={dept.name} className="rounded-2xl border border-[#E8EAED] bg-white p-5">
+                    <h3 className="text-sm font-bold text-[#4285F4]">{dept.name}</h3>
+                    <p className="mt-2 text-xs leading-relaxed text-[#5F6368]">
+                      {dept.roles.filter((r) => r.is_active).map((r) => r.name).join(" · ")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 6-Step Application Form */}
+          <RecruitmentPortal initialConfig={recruitmentConfig} />
+
+          {/* FAQs */}
+          <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 sm:p-8">
+            <h2 className="text-xl font-bold text-[#202124]">Frequently Asked Questions</h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2 text-sm text-[#5F6368]">
+              <div>
+                <p className="font-bold text-[#202124]">Can I apply to more than one department?</p>
+                <p className="mt-1">Yes, you can choose a first preference and an optional second preference.</p>
+              </div>
+              <div>
+                <p className="font-bold text-[#202124]">When do I get access to the Team Portal?</p>
+                <p className="mt-1">Only after your application is marked Selected and onboarded by an administrator.</p>
+              </div>
             </div>
           </div>
         </section>
