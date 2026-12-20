@@ -77,6 +77,7 @@ export function Footer({ siteContent }: FooterProps) {
                 { href: "/about", label: "About Us" },
                 { href: "/events", label: "Events" },
                 { href: "/our-team", label: "Our Team" },
+                { href: "/join", label: "Apply to Join Team" },
                 { href: "/projects", label: "Projects" },
                 { href: "/resources", label: "Resources" },
                 { href: "/contact", label: "Contact" },

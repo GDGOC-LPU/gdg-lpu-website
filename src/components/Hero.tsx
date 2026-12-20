@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { ArrowRight, Calendar, ExternalLink, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Calendar, ExternalLink, Sparkles, UserPlus } from "lucide-react";
 
 export function Hero() {
   return (
@@ -49,6 +50,13 @@ export function Hero() {
               Join Our Community
               <ArrowRight className="h-4 w-4 text-[#4285F4]" />
             </a>
+            <Link
+              href="/join"
+              className="inline-flex items-center gap-2 rounded-full border border-[#34A853] bg-[#E6F4EA] px-6 py-3.5 text-sm font-bold tracking-wide text-[#137333] transition-all hover:bg-[#34A853] hover:text-white"
+            >
+              <UserPlus className="h-4 w-4" />
+              Apply to Join Team
+            </Link>
           </div>
         </div>
 

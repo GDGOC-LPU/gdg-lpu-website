@@ -1,4 +1,5 @@
-import { Calendar, ExternalLink, GitBranch } from "lucide-react";
+import Link from "next/link";
+import { Calendar, ExternalLink, GitBranch, UserPlus } from "lucide-react";
 
 interface JoinCommunityProps {
   joinUrl?: string;
@@ -25,6 +26,13 @@ export function JoinCommunity({ joinUrl }: JoinCommunityProps) {
               Join a community that learns together, builds together and grows together.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/join"
+                className="inline-flex items-center gap-2 rounded-full bg-[#34A853] px-7 py-3.5 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-[#137333]"
+              >
+                <UserPlus className="h-4 w-4" />
+                APPLY TO JOIN TEAM
+              </Link>
               <a
                 href={whatsappUrl}
                 target="_blank"
