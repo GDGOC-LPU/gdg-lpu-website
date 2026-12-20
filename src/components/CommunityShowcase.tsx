@@ -157,7 +157,7 @@ export function CommunityShowcase({
                 </p>
               </div>
               <Link
-                href="/team"
+                href="/our-team"
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-[#4285F4] hover:underline"
               >
                 Full Team Directory

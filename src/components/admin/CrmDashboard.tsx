@@ -8,6 +8,7 @@ import {
   Activity,
   Calendar,
   CheckCircle2,
+  ClipboardList,
   Edit3,
   Eye,
   FileText,
@@ -27,20 +28,23 @@ import {
 } from "lucide-react";
 import type {
   AnnouncementItem,
+  AuditLogItem,
   DashboardOverview,
   EventItem,
   OrganiserItem,
   ProjectItem,
   ResourceItem,
   SiteContent,
+  TeamApplicationItem,
   TeamDepartment,
   TeamMember,
   UserItem,
 } from "@/lib/types";
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
+import { ApplicationsTab } from "./ApplicationsTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
-type TabId = "overview" | "events" | "organisers" | "team" | "cms" | "users";
+type TabId = "overview" | "applications" | "events" | "organisers" | "team" | "cms" | "users" | "audit";
 
 interface CrmDashboardProps {
   initialUser: UserItem;
@@ -70,6 +74,24 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [users, setUsers] = useState<UserItem[]>([]);
+  const [applications, setApplications] = useState<TeamApplicationItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [manualUserModal, setManualUserModal] = useState(false);
+  const [manualUserForm, setManualUserForm] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone: "+91",
+    password: "",
+    account_type: "team_member" as "organizer" | "team_member",
+    role: "team_member" as "admin" | "organizer" | "event_manager" | "content_manager" | "team_member",
+    department_id: "",
+    department_name: "",
+    designation: "Team Member",
+    registration_number: "",
+    initial_status: "APPROVED" as "APPROVED" | "PENDING_APPROVAL",
+    is_active: true,
+  });
 
   // Event modal state
   const [eventModalOpen, setEventModalOpen] = useState(false);
@@ -174,11 +196,17 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       if (siteRes.ok) setSiteContent(await siteRes.json());
 
       if (isSuperAdmin || roles.includes("organizer")) {
-        const uRes = await fetch("/api/crm/users");
+        const [uRes, appRes, logRes] = await Promise.all([
+          fetch("/api/crm/users"),
+          fetch("/api/crm/team-portal/applications"),
+          fetch("/api/crm/team-portal/audit-logs"),
+        ]);
         if (uRes.ok) {
           const data = await uRes.json();
           setUsers(data.users || []);
         }
+        if (appRes.ok) setApplications(await appRes.json());
+        if (logRes.ok) setAuditLogs(await logRes.json());
       }
     } catch {
       notify("error", "Failed to load CRM data from backend.");
@@ -204,8 +232,25 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push("/organizer/login");
     router.refresh();
+  }
+
+  async function submitManualUser(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/crm/team-portal/users/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(manualUserForm),
+    });
+    if (res.ok) {
+      setManualUserModal(false);
+      notify("success", "Account created.");
+      await loadAllData();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      notify("error", err.detail || "Failed to create user.");
+    }
   }
 
   // Event handlers
@@ -530,11 +575,13 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; show?: boolean }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard, show: true },
+    { id: "applications", label: "Applications", icon: ClipboardList, show: isSuperAdmin || roles.includes("organizer") },
     { id: "events", label: "Events", icon: Calendar, show: true },
     { id: "organisers", label: "Organisers", icon: UserCheck, show: true },
     { id: "team", label: "Team & Departments", icon: Users, show: true },
     { id: "cms", label: "Website Content", icon: FileText, show: true },
-    { id: "users", label: "Access & Roles", icon: Shield, show: isSuperAdmin },
+    { id: "users", label: "Users & Roles", icon: Shield, show: isSuperAdmin },
+    { id: "audit", label: "Audit Logs", icon: Activity, show: isSuperAdmin || roles.includes("organizer") },
   ];
 
   return (
@@ -656,14 +703,14 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
             <div className="space-y-8">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {[
-                  { label: "Total Events", value: overview?.total_events ?? 0, color: "border-t-[#4285F4]" },
-                  { label: "Upcoming Events", value: overview?.upcoming_events ?? 0, color: "border-t-[#34A853]" },
-                  { label: "Published Events", value: overview?.published_events ?? 0, color: "border-t-[#FBBC04]" },
-                  { label: "Draft Events", value: overview?.draft_events ?? 0, color: "border-t-[#EA4335]" },
-                  { label: "Past Events", value: overview?.past_events ?? 0, color: "border-t-[#5F6368]" },
+                  { label: "Pending Applications", value: overview?.pending_applications ?? 0, color: "border-t-[#FBBC04]" },
+                  { label: "Approved Applications", value: overview?.approved_applications ?? 0, color: "border-t-[#34A853]" },
+                  { label: "Rejected Applications", value: overview?.rejected_applications ?? 0, color: "border-t-[#EA4335]" },
                   { label: "Total Organisers", value: overview?.total_organisers ?? 0, color: "border-t-[#4285F4]" },
-                  { label: "Team Members", value: overview?.total_team_members ?? 0, color: "border-t-[#34A853]" },
-                  { label: "Projects", value: overview?.total_projects ?? 0, color: "border-t-[#FBBC04]" },
+                  { label: "Active Team Members", value: overview?.total_team_members ?? 0, color: "border-t-[#34A853]" },
+                  { label: "Upcoming Events", value: overview?.upcoming_events ?? 0, color: "border-t-[#4285F4]" },
+                  { label: "Past Events", value: overview?.past_events ?? 0, color: "border-t-[#5F6368]" },
+                  { label: "Total Events", value: overview?.total_events ?? 0, color: "border-t-[#FBBC04]" },
                 ].map((m) => (
                   <div
                     key={m.label}
@@ -748,6 +795,17 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                 </div>
               </div>
             </div>
+          )}
+
+          {/* APPLICATIONS TAB */}
+          {activeTab === "applications" && (
+            <ApplicationsTab
+              applications={applications}
+              departments={departments}
+              backendOrigin={backendOrigin}
+              onNotify={notify}
+              onRefresh={loadAllData}
+            />
           )}
 
           {/* EVENTS TAB */}
@@ -1055,40 +1113,85 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
           {/* USERS & RBAC TAB */}
           {activeTab === "users" && isSuperAdmin && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold">Users & Role Management</h2>
+                <button
+                  type="button"
+                  onClick={() => setManualUserModal(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add User
+                </button>
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
+                    <tr>
+                      <th className="px-5 py-3.5">User</th>
+                      <th className="px-5 py-3.5">Email</th>
+                      <th className="px-5 py-3.5">Current Role</th>
+                      <th className="px-5 py-3.5">Assign Role</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F3F4]">
+                    {users.map((u) => (
+                      <tr key={u.id}>
+                        <td className="px-5 py-4 font-bold">
+                          {u.first_name} {u.last_name}
+                        </td>
+                        <td className="px-5 py-4 text-xs text-[#5F6368]">{u.email}</td>
+                        <td className="px-5 py-4">
+                          <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-bold text-[#1967D2]">
+                            {u.roles.join(", ")}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <select
+                            defaultValue={u.roles[0] || "viewer"}
+                            onChange={(e) => updateUserRole(u.id, e.target.value)}
+                            className="rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
+                          >
+                            <option value="super_admin">Super Admin</option>
+                            <option value="admin">Admin</option>
+                            <option value="organizer">Organizer</option>
+                            <option value="event_manager">Event Manager</option>
+                            <option value="content_manager">Content Manager</option>
+                            <option value="team_member">Team Member</option>
+                            <option value="viewer">Viewer</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* AUDIT LOGS TAB */}
+          {activeTab === "audit" && (
             <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
                   <tr>
-                    <th className="px-5 py-3.5">User</th>
-                    <th className="px-5 py-3.5">Email</th>
-                    <th className="px-5 py-3.5">Current Role</th>
-                    <th className="px-5 py-3.5">Assign Role</th>
+                    <th className="px-5 py-3.5">Timestamp</th>
+                    <th className="px-5 py-3.5">Actor</th>
+                    <th className="px-5 py-3.5">Action</th>
+                    <th className="px-5 py-3.5">Target</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F3F4]">
-                  {users.map((u) => (
-                    <tr key={u.id}>
-                      <td className="px-5 py-4 font-bold">
-                        {u.first_name} {u.last_name}
+                  {auditLogs.map((log) => (
+                    <tr key={log.id}>
+                      <td className="px-5 py-3.5 text-xs text-[#5F6368]">
+                        {log.created_at ? new Date(log.created_at).toLocaleString("en-IN") : ""}
                       </td>
-                      <td className="px-5 py-4 text-xs text-[#5F6368]">{u.email}</td>
-                      <td className="px-5 py-4">
-                        <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-bold text-[#1967D2]">
-                          {u.roles.join(", ")}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <select
-                          defaultValue={u.roles[0] || "viewer"}
-                          onChange={(e) => updateUserRole(u.id, e.target.value)}
-                          className="rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
-                        >
-                          <option value="super_admin">Super Admin</option>
-                          <option value="admin">Admin</option>
-                          <option value="event_manager">Event Manager</option>
-                          <option value="content_manager">Content Manager</option>
-                          <option value="viewer">Viewer</option>
-                        </select>
+                      <td className="px-5 py-3.5 text-xs font-bold">{log.actor_name}</td>
+                      <td className="px-5 py-3.5 text-xs font-mono">{log.action}</td>
+                      <td className="px-5 py-3.5 text-xs">
+                        {log.target_type}: <strong>{log.target_label}</strong>
                       </td>
                     </tr>
                   ))}
@@ -1557,6 +1660,137 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                 >
                   Save Member
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* MANUAL USER CREATION MODAL */}
+      {manualUserModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
+              <h2 className="text-lg font-bold">Add Organizer or Team Member</h2>
+              <button type="button" onClick={() => setManualUserModal(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={submitManualUser} className="mt-4 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  required
+                  placeholder="First Name"
+                  value={manualUserForm.first_name}
+                  onChange={(e) => setManualUserForm({ ...manualUserForm, first_name: e.target.value })}
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <input
+                  required
+                  placeholder="Last Name"
+                  value={manualUserForm.last_name}
+                  onChange={(e) => setManualUserForm({ ...manualUserForm, last_name: e.target.value })}
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+              </div>
+              <input
+                type="email"
+                required
+                placeholder="Email"
+                value={manualUserForm.email}
+                onChange={(e) => setManualUserForm({ ...manualUserForm, email: e.target.value })}
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  required
+                  placeholder="Phone (+91...)"
+                  value={manualUserForm.phone}
+                  onChange={(e) => setManualUserForm({ ...manualUserForm, phone: e.target.value })}
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  placeholder="Initial Password (min 8 chars)"
+                  value={manualUserForm.password}
+                  onChange={(e) => setManualUserForm({ ...manualUserForm, password: e.target.value })}
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={manualUserForm.account_type}
+                  onChange={(e) =>
+                    setManualUserForm({
+                      ...manualUserForm,
+                      account_type: e.target.value as "organizer" | "team_member",
+                      role: e.target.value === "organizer" ? "organizer" : "team_member",
+                    })
+                  }
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                >
+                  <option value="team_member">Team Member</option>
+                  <option value="organizer">Organizer</option>
+                </select>
+                <select
+                  value={manualUserForm.role}
+                  onChange={(e) =>
+                    setManualUserForm({
+                      ...manualUserForm,
+                      role: e.target.value as typeof manualUserForm.role,
+                    })
+                  }
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                >
+                  <option value="team_member">Team Member</option>
+                  <option value="organizer">Organizer</option>
+                  <option value="event_manager">Event Manager</option>
+                  <option value="content_manager">Content Manager</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  value={manualUserForm.department_id}
+                  onChange={(e) => {
+                    const dept = departments.find((d) => d.id === e.target.value);
+                    setManualUserForm({
+                      ...manualUserForm,
+                      department_id: e.target.value,
+                      department_name: dept?.name || "",
+                    });
+                  }}
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                >
+                  <option value="">Select Department</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+                <input
+                  placeholder="Designation"
+                  value={manualUserForm.designation}
+                  onChange={(e) => setManualUserForm({ ...manualUserForm, designation: e.target.value })}
+                  className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                />
+              </div>
+              <select
+                value={manualUserForm.initial_status}
+                onChange={(e) =>
+                  setManualUserForm({
+                    ...manualUserForm,
+                    initial_status: e.target.value as "APPROVED" | "PENDING_APPROVAL",
+                  })
+                }
+                className="w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+              >
+                <option value="APPROVED">Approved & Active</option>
+                <option value="PENDING_APPROVAL">Pending Approval</option>
+              </select>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setManualUserModal(false)} className="rounded-full border px-4 py-2 text-xs font-bold">Cancel</button>
+                <button type="submit" className="rounded-full bg-[#4285F4] px-5 py-2 text-xs font-bold text-white">Create User</button>
               </div>
             </form>
           </div>

@@ -160,7 +160,58 @@ export interface DashboardOverview {
   total_team_members: number;
   total_projects: number;
   total_resources: number;
+  pending_applications?: number;
+  approved_applications?: number;
+  rejected_applications?: number;
   recent_activity: ActivityLogItem[];
+}
+
+export interface TeamApplicationItem {
+  id: string;
+  full_name: string;
+  university_email: string;
+  personal_email?: string | null;
+  phone: string;
+  registration_number: string;
+  course: string;
+  academic_year: string;
+  department: string;
+  github_url?: string | null;
+  linkedin_url?: string | null;
+  instagram_url?: string | null;
+  portfolio_url?: string | null;
+  other_links?: string | null;
+  preferred_department: string;
+  preferred_role: string;
+  skills: string;
+  previous_experience?: string | null;
+  why_join: string;
+  contribution: string;
+  availability: string;
+  profile_picture?: string | null;
+  status: string;
+  assigned_department?: string | null;
+  assigned_designation?: string | null;
+  assigned_role?: string | null;
+  assigned_permissions: string[];
+  rejection_reason?: string | null;
+  info_request_message?: string | null;
+  internal_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actor_id: string;
+  actor_name: string;
+  actor_email?: string | null;
+  action: string;
+  target_type: string;
+  target_id: string;
+  target_label: string;
+  details: Record<string, unknown>;
+  created_at?: string | null;
 }
 
 export interface UserItem {
