@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "Google Developer Groups on Campus at Lovely Professional University, Phagwara, Punjab. Learn. Build. Connect. Innovate.",
   icons: {
-    icon: "/brand/gdg-lpu-logo.png",
+    icon: "/brand/favicon.png",
   },
   openGraph: {
     title: "GDG LPU — Google Developer Groups on Campus, Lovely Professional University",
@@ -14,6 +14,7 @@ export const metadata: Metadata = {
       "A community of developers, creators and problem solvers at Lovely Professional University. Learn. Build. Connect. Innovate.",
     url: "https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/",
     siteName: "GDG LPU",
+    images: ["/brand/landing-header-blue.png"],
     type: "website",
   },
   twitter: {

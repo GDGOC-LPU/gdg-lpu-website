@@ -13,6 +13,7 @@ const ALLOWED_CRM_PREFIXES = new Set([
   "users",
   "team-portal",
   "recruitment",
+  "bulk-email",
   "speakers",
   "sponsors",
 ]);

@@ -15,6 +15,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   Plus,
   Search,
@@ -43,10 +44,11 @@ import type {
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
 import { formatApiError } from "@/lib/formatApiError";
 import { ApplicationsTab } from "./ApplicationsTab";
+import { BulkMailTab } from "./BulkMailTab";
 import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
-type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "users" | "audit";
+type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "audit";
 
 interface CrmDashboardProps {
   initialUser: UserItem;
@@ -206,6 +208,9 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
         if (uRes.ok) {
           const data = await uRes.json();
           setUsers(data.users || []);
+        } else {
+          const err = await uRes.json().catch(() => ({}));
+          notify("error", formatApiError(err, "Failed to load users list."));
         }
         if (appRes.ok) setApplications(await appRes.json());
         if (logRes.ok) setAuditLogs(await logRes.json());
@@ -583,6 +588,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     { id: "organisers", label: "Organisers", icon: UserCheck, show: true },
     { id: "team", label: "Team & Departments", icon: Users, show: true },
     { id: "cms", label: "Website Content", icon: FileText, show: true },
+    { id: "bulk_mail", label: "Bulk Mail", icon: Mail, show: isSuperAdmin || roles.includes("organizer") },
     { id: "users", label: "Users & Roles", icon: Shield, show: isSuperAdmin },
     { id: "audit", label: "Audit Logs", icon: Activity, show: isSuperAdmin || roles.includes("organizer") },
   ];
@@ -1121,6 +1127,11 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               onNotify={notify}
               onRefresh={loadAllData}
             />
+          )}
+
+          {/* BULK MAIL TAB */}
+          {activeTab === "bulk_mail" && (isSuperAdmin || roles.includes("organizer")) && (
+            <BulkMailTab departments={departments} onNotify={notify} />
           )}
 
           {/* USERS & RBAC TAB */}
