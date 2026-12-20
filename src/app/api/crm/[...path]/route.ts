@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { safeJson } from "@/lib/safeJson";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
@@ -91,8 +92,22 @@ async function proxyRequest(
 
   const resContentType = backendRes.headers.get("content-type") || "";
   if (resContentType.includes("application/json")) {
-    const data = await backendRes.json();
-    return NextResponse.json(data, { status: backendRes.status });
+    const parsed = await safeJson(backendRes);
+    if (parsed.ok) {
+      return NextResponse.json(parsed.data, { status: backendRes.status });
+    }
+    return NextResponse.json(
+      { detail: parsed.detail },
+      { status: backendRes.status >= 400 ? backendRes.status : 502 }
+    );
+  }
+  if (resContentType.includes("text/html")) {
+    return NextResponse.json(
+      {
+        detail: `Backend returned HTML instead of JSON (HTTP ${backendRes.status}). Verify BACKEND_API_URL points to the FastAPI /api/v1 endpoint.`,
+      },
+      { status: backendRes.status >= 400 ? backendRes.status : 502 }
+    );
   }
   const buf = await backendRes.arrayBuffer();
   const outHeaders: Record<string, string> = {};

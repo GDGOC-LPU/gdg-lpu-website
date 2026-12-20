@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
+import { safeJson } from "@/lib/safeJson";
 
 const ORGANIZER_ROLES = new Set([
   "super_admin",
@@ -33,7 +34,12 @@ export default function OrganizerLoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const parsed = await safeJson<{ user?: { roles?: string[] }; detail?: string }>(res);
+      if (!parsed.ok) {
+        setError(parsed.detail);
+        return;
+      }
+      const data = parsed.data;
       if (!res.ok) {
         setError(formatApiError(data, "Invalid credentials"));
         return;

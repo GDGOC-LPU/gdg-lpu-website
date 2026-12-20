@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
+import { safeJson } from "@/lib/safeJson";
 
 export default function TeamLoginPage() {
   const router = useRouter();
@@ -24,7 +25,12 @@ export default function TeamLoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const parsed = await safeJson<{ detail?: string }>(res);
+      if (!parsed.ok) {
+        setError(parsed.detail);
+        return;
+      }
+      const data = parsed.data;
       if (!res.ok) {
         setError(formatApiError(data, "Invalid credentials or pending approval."));
         return;
