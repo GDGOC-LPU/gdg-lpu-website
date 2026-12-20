@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Save, Upload, User } from "lucide-react";
+import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 import { formatApiError } from "@/lib/formatApiError";
 import type { UserItem } from "@/lib/types";
 
@@ -283,6 +284,11 @@ export function ProfileTab({
           </button>
         </div>
       </form>
+
+      <ChangePasswordCard
+        onNotify={onNotify}
+        onSuccess={() => onUserUpdated({ ...user, force_password_reset: false })}
+      />
     </div>
   );
 }

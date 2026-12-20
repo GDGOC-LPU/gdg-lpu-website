@@ -10,11 +10,13 @@ import { formatApiError } from "@/lib/formatApiError";
 function ResetPasswordInner() {
   const params = useSearchParams();
   const initialToken = params.get("token") || "";
+  const isActivation = params.get("mode") === "activate";
 
   const [mode, setMode] = useState<"request" | "confirm">(initialToken ? "confirm" : "request");
   const [email, setEmail] = useState("");
   const [token, setToken] = useState(initialToken);
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -45,6 +47,14 @@ function ResetPasswordInner() {
     e.preventDefault();
     setErr(null);
     setMsg(null);
+    if (newPassword.length < 12) {
+      setErr("Password must be at least 12 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErr("Passwords do not match.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/auth/reset-password", {
@@ -69,7 +79,9 @@ function ResetPasswordInner() {
         <div className="flex items-center gap-3">
           <Image src="/brand/gdg-lpu-logo.png" alt="GDG LPU" width={40} height={40} style={{ width: "auto" }} className="h-9 object-contain" />
           <div>
-            <h1 className="text-xl font-bold text-[#202124]">Account Recovery</h1>
+            <h1 className="text-xl font-bold text-[#202124]">
+              {isActivation ? "Activate Your Account" : "Account Recovery"}
+            </h1>
             <p className="text-xs text-[#5F6368]">GDG LPU Internal Portals</p>
           </div>
         </div>
@@ -100,12 +112,16 @@ function ResetPasswordInner() {
               <input required value={token} onChange={(e) => setToken(e.target.value)} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2.5 text-sm font-mono" />
             </div>
             <div>
-              <label className="text-xs font-bold">New Password (min 8 chars)</label>
-              <input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2.5 text-sm" />
+              <label className="text-xs font-bold">New Password (min 12 chars)</label>
+              <input type="password" required minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-bold">Confirm New Password</label>
+              <input type="password" required minLength={12} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2.5 text-sm" />
             </div>
             <button type="submit" disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#34A853] px-6 py-3 text-sm font-bold text-white">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-              Reset Password
+              {isActivation ? "Set Password & Activate" : "Reset Password"}
             </button>
           </form>
         )}

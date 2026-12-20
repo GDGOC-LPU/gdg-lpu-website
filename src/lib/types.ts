@@ -229,6 +229,8 @@ export interface UserItem {
   roles: string[];
   is_active: boolean;
   is_blocked: boolean;
+  force_password_reset?: boolean;
+  registration_number?: string | null;
   blocked_reason?: string | null;
   email_verified: boolean;
   created_at: string;
