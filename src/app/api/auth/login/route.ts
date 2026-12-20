@@ -22,7 +22,10 @@ export async function POST(request: NextRequest) {
     const user = meRes.ok ? await meRes.json() : null;
 
     const response = NextResponse.json({ success: true, user });
-    const isHttps = request.nextUrl.protocol === "https:";
+    const isHttps =
+      request.headers.get("x-forwarded-proto") === "https" ||
+      request.nextUrl.protocol === "https:" ||
+      process.env.COOKIE_SECURE === "true";
 
     response.cookies.set("gdg_access_token", data.access_token, {
       httpOnly: true,

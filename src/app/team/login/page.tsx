@@ -106,6 +106,10 @@ export default function TeamLoginPage() {
         </form>
 
         <p className="mt-6 text-center text-xs text-[#5F6368]">
+          <Link href="/reset-password" className="font-bold text-[#4285F4] hover:underline">
+            Forgot password?
+          </Link>
+          {" · "}
           Not on the team yet?{" "}
           <Link href="/team/register" className="font-bold text-[#4285F4] hover:underline">
             Submit Team Application

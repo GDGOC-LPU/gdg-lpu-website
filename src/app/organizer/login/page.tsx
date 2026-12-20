@@ -119,6 +119,12 @@ export default function OrganizerLoginPage() {
             Sign In to Organizer Portal
           </button>
         </form>
+
+        <p className="mt-5 text-center text-xs text-[#5F6368]">
+          <Link href="/reset-password" className="font-bold text-[#4285F4] hover:underline">
+            Forgot password?
+          </Link>
+        </p>
       </div>
     </div>
   );

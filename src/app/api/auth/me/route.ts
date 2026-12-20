@@ -42,7 +42,10 @@ export async function GET(request: NextRequest) {
         res.cookies.set("gdg_access_token", tokens.access_token, {
           httpOnly: true,
           sameSite: "lax",
-          secure: request.nextUrl.protocol === "https:",
+          secure:
+            request.headers.get("x-forwarded-proto") === "https" ||
+            request.nextUrl.protocol === "https:" ||
+            process.env.COOKIE_SECURE === "true",
           path: "/",
           maxAge: 60 * 60,
         });
