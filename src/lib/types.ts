@@ -223,6 +223,7 @@ export interface UserItem {
   email: string;
   phone: string;
   profile_picture?: string | null;
+  socials?: Record<string, string | null> | null;
   roles: string[];
   is_active: boolean;
   is_blocked: boolean;

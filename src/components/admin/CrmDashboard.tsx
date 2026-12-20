@@ -148,6 +148,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [newDeptName, setNewDeptName] = useState("");
   const [memberForm, setMemberForm] = useState({
+    user_id: "",
     full_name: "",
     designation: "",
     department_id: "",
@@ -488,6 +489,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   function openCreateMember() {
     setEditingMember(null);
     setMemberForm({
+      user_id: "",
       full_name: "",
       designation: "",
       department_id: departments[0]?.id || "",
@@ -508,6 +510,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   function openEditMember(m: TeamMember) {
     setEditingMember(m);
     setMemberForm({
+      user_id: "",
       full_name: m.full_name,
       designation: m.designation,
       department_id: m.department_id || "",
@@ -532,7 +535,10 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(memberForm),
+      body: JSON.stringify({
+        ...memberForm,
+        user_id: memberForm.user_id || undefined,
+      }),
     });
     if (!res.ok) {
       notify("error", "Failed to save team member.");
@@ -1591,6 +1597,44 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               </button>
             </div>
             <form onSubmit={submitMember} className="mt-5 space-y-3">
+              {!editingMember && users.length > 0 && (
+                <div>
+                  <label className="text-xs font-bold text-[#5F6368]">
+                    Select Existing User from DB (auto-fills profile & assigns role)
+                  </label>
+                  <select
+                    value={memberForm.user_id}
+                    onChange={(e) => {
+                      const uid = e.target.value;
+                      const picked = users.find((u) => u.id === uid);
+                      if (!picked) {
+                        setMemberForm({ ...memberForm, user_id: "" });
+                        return;
+                      }
+                      const socials = (picked.socials || {}) as Record<string, string | undefined>;
+                      setMemberForm({
+                        ...memberForm,
+                        user_id: picked.id,
+                        full_name: `${picked.first_name} ${picked.last_name}`.trim(),
+                        linkedin_url: socials.linkedin || memberForm.linkedin_url,
+                        github_url: socials.github || memberForm.github_url,
+                        instagram_url: socials.instagram || memberForm.instagram_url,
+                      });
+                      if (picked.profile_picture) {
+                        setMemberAvatarPreview(resolveImg(picked.profile_picture, backendOrigin));
+                      }
+                    }}
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2 text-sm"
+                  >
+                    <option value="">-- Or enter manually below --</option>
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.first_name} {u.last_name} ({u.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <input
                 required
                 placeholder="Full Name"
