@@ -40,13 +40,6 @@ export default function TeamRegisterPage() {
     instagram_url: "",
     portfolio_url: "",
     other_links: "",
-    preferred_department: "Technical Team",
-    preferred_role: "",
-    skills: "",
-    previous_experience: "",
-    why_join: "",
-    contribution: "",
-    availability: "",
     password: "",
   });
 
@@ -113,7 +106,6 @@ export default function TeamRegisterPage() {
         instagram_url: form.instagram_url || null,
         portfolio_url: form.portfolio_url || null,
         other_links: form.other_links || null,
-        previous_experience: form.previous_experience || null,
         profile_picture: profilePictureUrl,
       };
 
@@ -258,52 +250,14 @@ export default function TeamRegisterPage() {
             </div>
           </section>
 
-          {/* Application Info */}
+          {/* Account Password */}
           <section className="space-y-4">
             <h2 className="border-b border-[#E8EAED] pb-2 text-sm font-bold uppercase tracking-wider text-[#EA4335]">
-              3. Team Application Details
+              3. Account Security
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-bold">Preferred Department *</label>
-                <select value={form.preferred_department} onChange={(e) => setForm({ ...form, preferred_department: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm">
-                  <option>Technical Team</option>
-                  <option>Design and Creative Team</option>
-                  <option>Marketing and Outreach Team</option>
-                  <option>Event Management Team</option>
-                  <option>Core Team</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-bold">Preferred Role *</label>
-                <input required placeholder="e.g., Web Developer, UI/UX Designer" value={form.preferred_role} onChange={(e) => setForm({ ...form, preferred_role: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-              </div>
-            </div>
             <div>
-              <label className="text-xs font-bold">Technical & Non-Technical Skills *</label>
-              <input required placeholder="React, Kotlin, Python, Public Speaking..." value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-bold">Previous Experience {config.previous_experience_required ? "*" : "(Optional)"}</label>
-              <textarea rows={2} required={config.previous_experience_required} value={form.previous_experience} onChange={(e) => setForm({ ...form, previous_experience: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-bold">Why do you want to join GDG LPU? *</label>
-              <textarea required minLength={10} rows={2} value={form.why_join} onChange={(e) => setForm({ ...form, why_join: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-bold">What can you contribute to the community? *</label>
-              <textarea required minLength={10} rows={2} value={form.contribution} onChange={(e) => setForm({ ...form, contribution: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-bold">Availability & Commitment *</label>
-                <input required placeholder="e.g., 6-8 hrs/week" value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label className="text-xs font-bold">Account Password (min 8 chars) *</label>
-                <input type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-              </div>
+              <label className="text-xs font-bold">Account Password (min 8 chars) *</label>
+              <input type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
             </div>
           </section>
 
