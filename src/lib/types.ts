@@ -223,6 +223,8 @@ export interface UserItem {
   email: string;
   phone: string;
   profile_picture?: string | null;
+  bio?: string | null;
+  designation?: string | null;
   socials?: Record<string, string | null> | null;
   roles: string[];
   is_active: boolean;

@@ -23,6 +23,7 @@ import {
   Shield,
   Trash2,
   Upload,
+  User,
   UserCheck,
   Users,
   X,
@@ -45,10 +46,11 @@ import { DEFAULT_SITE_CONTENT } from "@/lib/api";
 import { formatApiError } from "@/lib/formatApiError";
 import { ApplicationsTab } from "./ApplicationsTab";
 import { BulkMailTab } from "./BulkMailTab";
+import { ProfileTab } from "./ProfileTab";
 import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
-type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "audit";
+type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "audit" | "profile";
 
 interface CrmDashboardProps {
   initialUser: UserItem;
@@ -64,6 +66,8 @@ function resolveImg(url: string | null | undefined, backendOrigin: string) {
 
 export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) {
   const router = useRouter();
+  const [currentUser, setCurrentUser] = useState<UserItem>(initialUser);
+  const currentAvatarUrl = resolveImg(currentUser.profile_picture, backendOrigin);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -597,6 +601,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     { id: "bulk_mail", label: "Bulk Mail", icon: Mail, show: isSuperAdmin || roles.includes("organizer") },
     { id: "users", label: "Users & Roles", icon: Shield, show: isSuperAdmin },
     { id: "audit", label: "Audit Logs", icon: Activity, show: isSuperAdmin || roles.includes("organizer") },
+    { id: "profile", label: "My Profile", icon: User, show: true },
   ];
 
   return (
@@ -688,17 +693,30 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
             <h1 className="text-base font-bold capitalize sm:text-lg">{activeTab}</h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="text-right">
+          <button
+            type="button"
+            onClick={() => setActiveTab("profile")}
+            title="Edit My Profile"
+            className="flex items-center gap-3 rounded-xl px-2 py-1 text-right transition-colors hover:bg-[#F8F9FA]"
+          >
+            <div>
               <p className="text-xs font-bold text-[#202124]">
-                {initialUser.first_name} {initialUser.last_name}
+                {currentUser.first_name} {currentUser.last_name}
               </p>
               <p className="text-[11px] text-[#5F6368]">{roles.join(", ")}</p>
             </div>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#4285F4] text-xs font-bold text-white">
-              {(initialUser.first_name?.[0] || "A").toUpperCase()}
-            </span>
-          </div>
+            {currentAvatarUrl ? (
+              <img
+                src={currentAvatarUrl}
+                alt={`${currentUser.first_name} ${currentUser.last_name}`}
+                className="h-9 w-9 rounded-full border border-[#FBBC04] object-cover"
+              />
+            ) : (
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#4285F4] text-xs font-bold text-white">
+                {(currentUser.first_name?.[0] || "A").toUpperCase()}
+              </span>
+            )}
+          </button>
         </header>
 
         {toast && (
@@ -1132,6 +1150,16 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               canEditContent={canManageContent}
               onNotify={notify}
               onRefresh={loadAllData}
+            />
+          )}
+
+          {/* MY PROFILE TAB */}
+          {activeTab === "profile" && (
+            <ProfileTab
+              user={currentUser}
+              backendOrigin={backendOrigin}
+              onUserUpdated={setCurrentUser}
+              onNotify={notify}
             />
           )}
 
