@@ -23,9 +23,11 @@ export async function GET(
   const source = request.nextUrl.searchParams.get("source") || "/events";
   const backendUrl = `${BACKEND_API_URL}/events/${encodeURIComponent(eventId)}/register?source=${encodeURIComponent(source)}`;
 
+  const apiKey = process.env.X_API_KEY || "";
   const res = await fetch(backendUrl, {
     method: "GET",
     headers: {
+      ...(apiKey ? { "X-API-KEY": apiKey } : {}),
       "User-Agent": request.headers.get("user-agent") || "",
       Referer: request.headers.get("referer") || "",
       Cookie: `gdg_vid=${vid}`,
@@ -72,12 +74,14 @@ export async function POST(
   }
 
   const body = await request.json().catch(() => ({}));
+  const apiKey = process.env.X_API_KEY || "";
   const backendRes = await fetch(
     `${BACKEND_API_URL}/events/${encodeURIComponent(eventId)}/${action}`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(apiKey ? { "X-API-KEY": apiKey } : {}),
         "User-Agent": request.headers.get("user-agent") || "",
         Referer: request.headers.get("referer") || "",
       },
