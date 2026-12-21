@@ -131,6 +131,7 @@ export function EventsExplorer({ events, backendOrigin }: EventsExplorerProps) {
                       <img
                         src={cover}
                         alt={event.title}
+                        style={{ objectPosition: event.banner_focal_point || "50% 50%" }}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
@@ -182,7 +183,7 @@ export function EventsExplorer({ events, backendOrigin }: EventsExplorerProps) {
                     </Link>
                     {event.registration_url && event.status !== "cancelled" && (
                       <a
-                        href={event.registration_url}
+                        href={`/api/events-public/${encodeURIComponent(event.id)}/register?source=${encodeURIComponent("/events")}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#4285F4] px-4 py-2 text-xs font-bold text-white hover:bg-[#1967D2]"

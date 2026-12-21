@@ -142,6 +142,10 @@ export function BannerCropper({
         </div>
       </div>
 
+      <div className="rounded-xl border border-[#4285F4]/25 bg-[#E8F0FE]/60 px-3 py-2 text-[11px] text-[#1967D2]">
+        <strong>Recommended dimensions:</strong> 1470×630 (21:9) or 1280×720 (16:9). Keep faces, titles, and logos inside the inner dashed safe area so mobile (4:3) and desktop (21:9) crops do not clip them.
+      </div>
+
       <div
         ref={frameRef}
         onPointerDown={handlePointerDown}
@@ -159,6 +163,10 @@ export function BannerCropper({
             transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px)) scale(${zoom})`,
           }}
           className="pointer-events-none absolute left-1/2 top-1/2 h-full w-auto max-w-none min-w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-[12%] inset-y-[10%] rounded-lg border border-dashed border-white/80 shadow-[0_0_0_9999px_rgba(32,33,36,0.12)]"
         />
       </div>
 

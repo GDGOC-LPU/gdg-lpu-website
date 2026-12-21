@@ -26,6 +26,7 @@ export interface EventFormState {
   status: EventItem["status"];
   publication_status: EventItem["publication_status"];
   is_featured: boolean;
+  banner_focal_point: string;
   organiser_ids: string[];
   assigned_team_member_ids: string[];
 }
@@ -273,6 +274,7 @@ export function EventModal({
                   short_description: form.short_description,
                   full_description: form.full_description,
                   cover_image_url: coverPreview,
+                  banner_focal_point: form.banner_focal_point || "50% 50%",
                   start_datetime: startIso,
                   end_datetime: endIso,
                   timezone: form.timezone,
@@ -633,6 +635,104 @@ export function EventModal({
                       setCropSource(null);
                     }}
                   />
+                )}
+
+                {coverPreview && !cropSource && (
+                  <div className="space-y-3 rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#202124]">
+                          Focal Point &amp; Responsive Banner Previews
+                        </p>
+                        <p className="text-[11px] text-[#5F6368]">
+                          Click on the focal preview below to set the crop anchor ({form.banner_focal_point || "50% 50%"}).
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "Center", value: "50% 50%" },
+                          { label: "Top", value: "50% 20%" },
+                          { label: "Bottom", value: "50% 80%" },
+                          { label: "Left", value: "20% 50%" },
+                          { label: "Right", value: "80% 50%" },
+                        ].map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() =>
+                              setForm((f) => ({ ...f, banner_focal_point: preset.value }))
+                            }
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                              (form.banner_focal_point || "50% 50%") === preset.value
+                                ? "bg-[#4285F4] text-white"
+                                : "border border-[#DADCE0] bg-white text-[#5F6368] hover:border-[#4285F4]"
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-3">
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+                          Public Card (16:9) — Click to set focal point
+                        </p>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+                            const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+                            const clampedX = Math.max(0, Math.min(100, x));
+                            const clampedY = Math.max(0, Math.min(100, y));
+                            setForm((f) => ({
+                              ...f,
+                              banner_focal_point: `${clampedX}% ${clampedY}%`,
+                            }));
+                          }}
+                          className="relative aspect-[16/9] cursor-crosshair overflow-hidden rounded-xl border border-[#DADCE0] bg-white"
+                        >
+                          <img
+                            src={coverPreview}
+                            alt="16:9 Card Preview"
+                            style={{ objectPosition: form.banner_focal_point || "50% 50%" }}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+                          Detail Hero (21:9)
+                        </p>
+                        <div className="relative aspect-[21/9] overflow-hidden rounded-xl border border-[#DADCE0] bg-white">
+                          <img
+                            src={coverPreview}
+                            alt="21:9 Hero Preview"
+                            style={{ objectPosition: form.banner_focal_point || "50% 50%" }}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+                          Mobile Card (4:3)
+                        </p>
+                        <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#DADCE0] bg-white">
+                          <img
+                            src={coverPreview}
+                            alt="4:3 Mobile Preview"
+                            style={{ objectPosition: form.banner_focal_point || "50% 50%" }}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

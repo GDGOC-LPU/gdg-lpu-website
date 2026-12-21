@@ -13,6 +13,7 @@ export interface EventItem {
   short_description: string;
   full_description: string;
   cover_image_url?: string | null;
+  banner_focal_point?: string | null;
   start_datetime: string;
   end_datetime?: string | null;
   timezone?: string;

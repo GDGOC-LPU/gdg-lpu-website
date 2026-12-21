@@ -1,11 +1,16 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { Calendar, CheckCircle2, Clock, ExternalLink, MapPin, User, Users } from "lucide-react";
 import type { EventSpeakerItem } from "@/lib/types";
 
 export interface EventPublicViewData {
+  id?: string;
   title: string;
   short_description: string;
   full_description: string;
   cover_image_url?: string | null;
+  banner_focal_point?: string | null;
   start_datetime: string;
   end_datetime?: string | null;
   timezone?: string;
@@ -40,6 +45,17 @@ export function EventPublicView({
   previewBadge,
   compact = false,
 }: EventPublicViewProps) {
+  const trackedViewRef = useRef(false);
+
+  useEffect(() => {
+    if (isPreview || !event.id || trackedViewRef.current) return;
+    trackedViewRef.current = true;
+    fetch(`/api/events-public/${encodeURIComponent(event.id)}/track-view`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_page: `/events/${event.id}` }),
+    }).catch(() => {});
+  }, [event.id, isPreview]);
   const startDate = event.start_datetime ? new Date(event.start_datetime) : new Date();
   const endDate = event.end_datetime ? new Date(event.end_datetime) : null;
   const validStart = !Number.isNaN(startDate.getTime());
@@ -90,6 +106,7 @@ export function EventPublicView({
           <img
             src={event.cover_image_url}
             alt={event.title || "Event Banner"}
+            style={{ objectPosition: event.banner_focal_point || "50% 50%" }}
             className="h-full w-full object-cover"
           />
         </div>
@@ -178,7 +195,13 @@ export function EventPublicView({
         {event.registration_url && event.status !== "cancelled" && (
           <div className="mt-6">
             <a
-              href={isPreview ? undefined : event.registration_url}
+              href={
+                isPreview
+                  ? undefined
+                  : event.id
+                  ? `/api/events-public/${encodeURIComponent(event.id)}/register?source=${encodeURIComponent(`/events/${event.id}`)}`
+                  : event.registration_url
+              }
               target={isPreview ? undefined : "_blank"}
               rel={isPreview ? undefined : "noopener noreferrer"}
               onClick={isPreview ? (e) => e.preventDefault() : undefined}

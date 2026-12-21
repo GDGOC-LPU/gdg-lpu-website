@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowLeft, ExternalLink, Eye, Loader2, Mail, Monitor, Send, Smartphone, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ExternalLink, Eye, Loader2, Mail, Monitor, RefreshCw, RotateCcw, Send, Smartphone, Users } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
 import type { TeamDepartment } from "@/lib/types";
 
@@ -41,6 +41,41 @@ export function BulkMailTab({ departments, onNotify }: BulkMailTabProps) {
     failed_count: number;
     errors: string[];
   } | null>(null);
+
+  const [queueSummary, setQueueSummary] = useState<{
+    provider: string;
+    counts: Record<string, number>;
+    total_suppressions: number;
+  } | null>(null);
+  const [loadingQueue, setLoadingQueue] = useState(false);
+
+  const loadQueueStatus = useCallback(async () => {
+    setLoadingQueue(true);
+    try {
+      const res = await fetch("/api/crm/email/queue/status", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setQueueSummary(data);
+      }
+    } finally {
+      setLoadingQueue(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadQueueStatus();
+  }, [loadQueueStatus]);
+
+  async function handleRetryFailed() {
+    const res = await fetch("/api/crm/email/queue/retry", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      onNotify("success", `Re-queued ${data.requeued ?? 0} failed message(s).`);
+      void loadQueueStatus();
+    } else {
+      onNotify("error", formatApiError(data, "Failed to retry queued emails."));
+    }
+  }
 
   async function handlePreviewRecipients() {
     setLoadingPreview(true);
@@ -422,7 +457,7 @@ export function BulkMailTab({ departments, onNotify }: BulkMailTabProps) {
             Campaign Summary
           </div>
           <p className="mt-2 text-xs text-[#5F6368]">
-            Sent: <strong className="text-[#137333]">{lastResult.sent_count}</strong> /{" "}
+            Queued / Sent: <strong className="text-[#137333]">{lastResult.sent_count}</strong> /{" "}
             {lastResult.total_recipients} &middot; Failed:{" "}
             <strong className="text-[#C5221F]">{lastResult.failed_count}</strong>
           </p>
@@ -433,6 +468,57 @@ export function BulkMailTab({ departments, onNotify }: BulkMailTabProps) {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {queueSummary && (
+        <div className="rounded-2xl border border-[#E8EAED] bg-white p-5 text-sm shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="font-bold text-[#202124]">
+                Delivery Queue &amp; Suppression Status
+              </h4>
+              <p className="text-xs text-[#5F6368]">
+                Active provider: <strong className="uppercase">{queueSummary.provider}</strong> &middot; Suppressed addresses: <strong>{queueSummary.total_suppressions}</strong>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {(queueSummary.counts.failed || 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRetryFailed}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#F9AB00] bg-[#FEF7E0] px-3 py-1.5 text-xs font-bold text-[#B06000]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Retry Failed ({queueSummary.counts.failed})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={loadQueueStatus}
+                disabled={loadingQueue}
+                className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3 py-1.5 text-xs font-bold text-[#5F6368] hover:text-[#202124]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingQueue ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-6 text-xs">
+            {[
+              { label: "Queued", val: queueSummary.counts.queued || 0 },
+              { label: "Sent", val: queueSummary.counts.sent || 0 },
+              { label: "Delivered", val: queueSummary.counts.delivered || 0 },
+              { label: "Failed", val: queueSummary.counts.failed || 0 },
+              { label: "Bounced", val: queueSummary.counts.bounced || 0 },
+              { label: "Complained", val: queueSummary.counts.complained || 0 },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-[#E8EAED] bg-[#F8F9FA] p-2.5 text-center">
+                <p className="text-[10px] font-bold uppercase text-[#5F6368]">{item.label}</p>
+                <p className="mt-0.5 text-base font-bold text-[#202124]">{item.val}</p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
