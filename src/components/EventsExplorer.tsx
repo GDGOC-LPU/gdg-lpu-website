@@ -126,13 +126,13 @@ export function EventsExplorer({ events, backendOrigin }: EventsExplorerProps) {
                 className="group flex flex-col overflow-hidden rounded-2xl border border-[#E8EAED] bg-white shadow-xs transition-all hover:-translate-y-1 hover:shadow-md"
               >
                 <Link href={`/events/${event.slug || event.id}`} className="block">
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F1F3F4]">
+                  <div className="relative aspect-[21/9] w-full overflow-hidden bg-[#F1F3F4]">
                     {cover ? (
                       <img
                         src={cover}
                         alt={event.title}
                         style={{ objectPosition: event.banner_focal_point || "50% 50%" }}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#E8F0FE] via-white to-[#E6F4EA]">
@@ -141,9 +141,6 @@ export function EventsExplorer({ events, backendOrigin }: EventsExplorerProps) {
                         </span>
                       </div>
                     )}
-                    <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#202124] shadow-xs">
-                      {event.category}
-                    </span>
                     {event.status === "cancelled" && (
                       <span className="absolute right-3 top-3 rounded-full bg-[#EA4335] px-3 py-1 text-[11px] font-bold text-white">
                         Cancelled
@@ -153,6 +150,9 @@ export function EventsExplorer({ events, backendOrigin }: EventsExplorerProps) {
                 </Link>
 
                 <div className="flex flex-1 flex-col p-6">
+                  <span className="mb-2 inline-flex w-fit rounded-full bg-[#F1F3F4] px-3 py-0.5 text-[11px] font-bold text-[#202124]">
+                    {event.category}
+                  </span>
                   <Link href={`/events/${event.slug || event.id}`}>
                     <h3 className="text-lg font-bold text-[#202124] group-hover:text-[#4285F4]">
                       {event.title}
