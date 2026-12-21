@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -51,6 +51,8 @@ function isValidUrl(val: string): boolean {
 export function RecruitmentPortal({ initialConfig }: { initialConfig: RecruitmentConfig }) {
   const [config, setConfig] = useState<RecruitmentConfig>(initialConfig);
   const [step, setStep] = useState(1);
+  const wizardRef = useRef<HTMLDivElement>(null);
+  const didMountStepScroll = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -255,10 +257,32 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
     return true;
   }
 
+  useEffect(() => {
+    if (!didMountStepScroll.current) {
+      didMountStepScroll.current = true;
+      return;
+    }
+    const el = wizardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < 72 || rect.top > window.innerHeight * 0.65) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [step]);
+
   function goNext() {
     if (validateStep(step)) {
       setStep((s) => Math.min(6, s + 1));
-      window.scrollTo({ top: 280, behavior: "smooth" });
+    } else {
+      requestAnimationFrame(() => {
+        const invalidEl = wizardRef.current?.querySelector<HTMLElement>(
+          ".border-\\[\\#EA4335\\], [aria-invalid='true']"
+        );
+        if (invalidEl) {
+          invalidEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          invalidEl.focus({ preventScroll: true });
+        }
+      });
     }
   }
 
@@ -348,7 +372,7 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
         ) : (
           <>
             {/* Progress Indicator */}
-            <div className="mb-6 sm:mb-8">
+            <div ref={wizardRef} className="mb-6 scroll-mt-24 sm:mb-8">
               <div className="flex items-center justify-between text-xs font-bold text-[#5F6368]">
                 <span>Step {step} of 6: {STEP_LABELS[step - 1]}</span>
                 <span>{Math.round((step / 6) * 100)}%</span>
