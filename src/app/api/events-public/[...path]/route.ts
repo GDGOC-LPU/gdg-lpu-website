@@ -23,7 +23,7 @@ export async function GET(
   const source = request.nextUrl.searchParams.get("source") || "/events";
   const backendUrl = `${BACKEND_API_URL}/events/${encodeURIComponent(eventId)}/register?source=${encodeURIComponent(source)}`;
 
-  const apiKey = process.env.X_API_KEY || "";
+  const apiKey = process.env.BACKEND_API_KEY || process.env.X_API_KEY || "";
   const res = await fetch(backendUrl, {
     method: "GET",
     headers: {
@@ -74,7 +74,7 @@ export async function POST(
   }
 
   const body = await request.json().catch(() => ({}));
-  const apiKey = process.env.X_API_KEY || "";
+  const apiKey = process.env.BACKEND_API_KEY || process.env.X_API_KEY || "";
   const backendRes = await fetch(
     `${BACKEND_API_URL}/events/${encodeURIComponent(eventId)}/${action}`,
     {
