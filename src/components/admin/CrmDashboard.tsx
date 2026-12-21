@@ -901,76 +901,45 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                 ))}
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs lg:col-span-7">
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#4285F4]" />
-                    <h2 className="text-base font-bold text-[#202124]">Recent Activity</h2>
-                  </div>
-                  <div className="mt-4 space-y-3">
-                    {!overview?.recent_activity?.length ? (
-                      <p className="text-sm text-[#5F6368]">No recent activity recorded yet.</p>
-                    ) : (
-                      overview.recent_activity.map((act) => (
-                        <div
-                          key={act.id}
-                          className="flex items-center justify-between rounded-xl bg-[#F8F9FA] px-4 py-2.5 text-xs"
-                        >
-                          <span>
-                            <strong>{act.actor_name}</strong> {act.action} {act.entity_type}{" "}
-                            <strong>{act.entity_title}</strong>
-                          </span>
-                          <span className="text-[#5F6368]">
-                            {act.created_at
-                              ? new Date(act.created_at).toLocaleDateString("en-IN")
-                              : ""}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs lg:col-span-5">
-                  <h2 className="text-base font-bold text-[#202124]">Quick Shortcuts</h2>
-                  <div className="mt-4 grid gap-3">
-                    {canManageEvents && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigateToTab("events");
-                          openCreateEvent();
-                        }}
-                        className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#4285F4]"
-                      >
-                        <span>Create New Event</span>
-                        <Plus className="h-4 w-4 text-[#4285F4]" />
-                      </button>
-                    )}
-                    {canManageTeam && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigateToTab("organisers");
-                          openCreateOrg();
-                        }}
-                        className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#34A853]"
-                      >
-                        <span>Add Organiser</span>
-                        <UserCheck className="h-4 w-4 text-[#34A853]" />
-                      </button>
-                    )}
-                    {canManageContent && (
-                      <button
-                        type="button"
-                        onClick={() => navigateToTab("cms")}
-                        className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#FBBC04]"
-                      >
-                        <span>Update Website Content</span>
-                        <Settings className="h-4 w-4 text-[#FBBC04]" />
-                      </button>
-                    )}
-                  </div>
+              <div className="rounded-2xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+                <h2 className="text-base font-bold text-[#202124]">Quick Shortcuts</h2>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {canManageEvents && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigateToTab("events");
+                        openCreateEvent();
+                      }}
+                      className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#4285F4]"
+                    >
+                      <span>Create New Event</span>
+                      <Plus className="h-4 w-4 text-[#4285F4]" />
+                    </button>
+                  )}
+                  {canManageTeam && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigateToTab("organisers");
+                        openCreateOrg();
+                      }}
+                      className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#34A853]"
+                    >
+                      <span>Add Organiser</span>
+                      <UserCheck className="h-4 w-4 text-[#34A853]" />
+                    </button>
+                  )}
+                  {canManageContent && (
+                    <button
+                      type="button"
+                      onClick={() => navigateToTab("cms")}
+                      className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#FBBC04]"
+                    >
+                      <span>Update Website Content</span>
+                      <Settings className="h-4 w-4 text-[#FBBC04]" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
