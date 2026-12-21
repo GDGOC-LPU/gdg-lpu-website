@@ -8,6 +8,7 @@ import {
   Mail,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   UserCheck,
   UserPlus,
   UserX,
@@ -31,6 +32,17 @@ interface AccountSecurityPanelProps {
   onNotify: (type: "success" | "error", text: string) => void;
 }
 
+function generateStrongPassword(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+  let out = "Gdg@";
+  const arr = new Uint32Array(12);
+  crypto.getRandomValues(arr);
+  for (let i = 0; i < 12; i++) {
+    out += chars[arr[i] % chars.length];
+  }
+  return out;
+}
+
 export function AccountSecurityPanel({
   users,
   onRefreshUsers,
@@ -40,6 +52,8 @@ export function AccountSecurityPanel({
   const [logs, setLogs] = useState<SecurityLogItem[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Invite modal state
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [inviteForm, setInviteForm] = useState({
@@ -50,6 +64,12 @@ export function AccountSecurityPanel({
     role: "team_member",
     designation: "",
   });
+
+  // Set Custom Password modal state
+  const [customPwdUser, setCustomPwdUser] = useState<UserItem | null>(null);
+  const [customPassword, setCustomPassword] = useState("");
+  const [customForceReset, setCustomForceReset] = useState(true);
+  const [savingCustomPwd, setSavingCustomPwd] = useState(false);
 
   const loadLogs = useCallback(async () => {
     setLoadingLogs(true);
@@ -90,6 +110,37 @@ export function AccountSecurityPanel({
       await Promise.all([onRefreshUsers(), loadLogs()]);
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleSetCustomPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!customPwdUser) return;
+    if (customPassword.length < 12) {
+      onNotify("error", "Custom password must be at least 12 characters long.");
+      return;
+    }
+    setSavingCustomPwd(true);
+    try {
+      const res = await fetch(`/api/crm/users/${customPwdUser.id}/set-custom-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          new_password: customPassword,
+          force_reset: customForceReset,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify("error", formatApiError(data, "Failed to update custom password."));
+        return;
+      }
+      onNotify("success", data.message || `Updated password and emailed ${customPwdUser.email}.`);
+      setCustomPwdUser(null);
+      setCustomPassword("");
+      await Promise.all([onRefreshUsers(), loadLogs()]);
+    } finally {
+      setSavingCustomPwd(false);
     }
   }
 
@@ -136,29 +187,46 @@ export function AccountSecurityPanel({
 
   return (
     <div className="space-y-6">
+      {/* Dedicated Security Header Banner */}
+      <div className="overflow-hidden rounded-3xl border border-[#E8EAED] bg-white shadow-2xs">
+        <div className="grid items-center gap-6 p-6 md:grid-cols-12">
+          <div className="md:col-span-8 space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FCE8E6] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#C5221F]">
+              <Lock className="h-3.5 w-3.5" />
+              Super Admin Security Center
+            </span>
+            <h2 className="text-xl font-bold text-[#202124] sm:text-2xl">
+              Account Security & Password Management
+            </h2>
+            <p className="text-sm text-[#5F6368]">
+              Send password reset links, set & email custom passwords, force password updates on next login, revoke active sessions, or invite new team members.
+            </p>
+          </div>
+          <div className="md:col-span-4 overflow-hidden rounded-2xl border border-[#E8EAED] bg-[#F8F9FA]">
+            <img
+              src="/brand/blog-red.png"
+              alt="GDG LPU Account Security"
+              className="h-28 w-full object-cover"
+            />
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-[#202124]">Account Security (Super Admin)</h3>
-          <p className="text-xs text-[#5F6368]">
-            Send password reset links, force resets on next login, revoke sessions, or invite users without handling plaintext passwords.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, email, reg no..."
-            className="rounded-xl border border-[#DADCE0] bg-white px-3 py-2 text-xs"
-          />
-          <button
-            type="button"
-            onClick={() => setInviteOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#34A853] px-4 py-2 text-xs font-bold text-white hover:bg-[#137333]"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            Invite User
-          </button>
-        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name, email, or registration no..."
+          className="w-full max-w-sm rounded-xl border border-[#DADCE0] bg-white px-3.5 py-2 text-xs"
+        />
+        <button
+          type="button"
+          onClick={() => setInviteOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#34A853] px-4 py-2 text-xs font-bold text-white hover:bg-[#137333]"
+        >
+          <UserPlus className="h-3.5 w-3.5" />
+          Invite User
+        </button>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
@@ -224,6 +292,18 @@ export function AccountSecurityPanel({
                     <button
                       type="button"
                       disabled={busyId === u.id}
+                      onClick={() => {
+                        setCustomPwdUser(u);
+                        setCustomPassword("");
+                        setCustomForceReset(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#4285F4]/40 bg-[#E8F0FE]/60 px-2.5 py-1 font-semibold text-[#1967D2] hover:bg-[#E8F0FE]"
+                    >
+                      <KeyRound className="h-3 w-3" /> Set Custom Password
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === u.id}
                       onClick={() =>
                         runAction(
                           u.id,
@@ -237,7 +317,7 @@ export function AccountSecurityPanel({
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-[#DADCE0] px-2.5 py-1 font-semibold text-[#B06000] hover:border-[#FBBC04]"
                     >
-                      <KeyRound className="h-3 w-3" />{" "}
+                      <ShieldAlert className="h-3 w-3" />{" "}
                       {u.force_password_reset ? "Clear Force Reset" : "Force Reset"}
                     </button>
                     <button
@@ -323,6 +403,74 @@ export function AccountSecurityPanel({
           )}
         </div>
       </div>
+
+      {/* Set Custom Password Modal */}
+      {customPwdUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-3">
+              <h3 className="text-base font-bold">
+                Set Custom Password for {customPwdUser.first_name}
+              </h3>
+              <button type="button" onClick={() => setCustomPwdUser(null)}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSetCustomPassword} className="mt-4 space-y-4">
+              <p className="text-xs text-[#5F6368]">
+                This will update the password for <strong>{customPwdUser.email}</strong>, revoke active sessions, and email them the updated credentials.
+              </p>
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-[#202124]">
+                    New Password (min 12 chars) *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCustomPassword(generateStrongPassword())}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#4285F4] hover:underline"
+                  >
+                    <Sparkles className="h-3 w-3" /> Generate
+                  </button>
+                </div>
+                <input
+                  required
+                  minLength={12}
+                  value={customPassword}
+                  onChange={(e) => setCustomPassword(e.target.value)}
+                  placeholder="Enter at least 12 characters..."
+                  className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#202124]">
+                <input
+                  type="checkbox"
+                  checked={customForceReset}
+                  onChange={(e) => setCustomForceReset(e.target.checked)}
+                />
+                Require user to change password on next login
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCustomPwdUser(null)}
+                  className="rounded-full border border-[#DADCE0] px-4 py-2 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCustomPwd}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#4285F4] px-5 py-2 text-xs font-bold text-white hover:bg-[#1967D2]"
+                >
+                  {savingCustomPwd && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Update & Email Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Invite User Modal */}
       {inviteOpen && (

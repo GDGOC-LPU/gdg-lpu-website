@@ -14,6 +14,7 @@ import {
   FileText,
   FolderKanban,
   LayoutDashboard,
+  Lock,
   LogOut,
   Mail,
   Menu,
@@ -53,7 +54,7 @@ import { ProfileTab } from "./ProfileTab";
 import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
-type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "audit" | "profile";
+type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "security" | "audit" | "profile";
 
 const TAB_TO_HREF: Record<TabId, string> = {
   overview: "/organizer",
@@ -65,6 +66,7 @@ const TAB_TO_HREF: Record<TabId, string> = {
   cms: "/organizer/cms",
   bulk_mail: "/organizer/bulk-mail",
   users: "/organizer/users",
+  security: "/organizer/security",
   audit: "/organizer/audit",
   profile: "/organizer/profile",
 };
@@ -85,6 +87,7 @@ function pathnameToTab(pathname: string | null): TabId | null {
     "bulk-mail": "bulk_mail",
     bulk_mail: "bulk_mail",
     users: "users",
+    security: "security",
     audit: "audit",
     profile: "profile",
   };
@@ -710,6 +713,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
     { id: "cms", label: "Website Content", icon: FileText, show: true },
     { id: "bulk_mail", label: "Bulk Mail", icon: Mail, show: isSuperAdmin || roles.includes("organizer") },
     { id: "users", label: "Users & Roles", icon: Shield, show: isSuperAdmin },
+    { id: "security", label: "Account Security", icon: Lock, show: isStrictSuperAdmin },
     { id: "audit", label: "Audit Logs", icon: Activity, show: isSuperAdmin || roles.includes("organizer") },
     { id: "profile", label: "My Profile", icon: User, show: true },
   ];
@@ -1091,15 +1095,6 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                 </table>
               </div>
 
-              {isStrictSuperAdmin && (
-                <div className="pt-4">
-                  <AccountSecurityPanel
-                    users={users}
-                    onRefreshUsers={loadAllData}
-                    onNotify={notify}
-                  />
-                </div>
-              )}
             </div>
           )}
 
@@ -1463,16 +1458,16 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                 </table>
               </div>
 
-              {isStrictSuperAdmin && (
-                <div className="pt-4">
-                  <AccountSecurityPanel
-                    users={users}
-                    onRefreshUsers={loadAllData}
-                    onNotify={notify}
-                  />
-                </div>
-              )}
             </div>
+          )}
+
+          {/* ACCOUNT SECURITY TAB (SUPER ADMIN ONLY) */}
+          {activeTab === "security" && isStrictSuperAdmin && (
+            <AccountSecurityPanel
+              users={users}
+              onRefreshUsers={loadAllData}
+              onNotify={notify}
+            />
           )}
 
           {/* AUDIT LOGS TAB */}

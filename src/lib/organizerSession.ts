@@ -23,6 +23,7 @@ export type OrganizerTabId =
   | "cms"
   | "bulk_mail"
   | "users"
+  | "security"
   | "audit"
   | "profile";
 
@@ -38,6 +39,7 @@ const SEGMENT_TO_TAB: Record<string, OrganizerTabId> = {
   "bulk-mail": "bulk_mail",
   bulk_mail: "bulk_mail",
   users: "users",
+  security: "security",
   audit: "audit",
   profile: "profile",
 };
