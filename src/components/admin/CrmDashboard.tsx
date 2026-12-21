@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  BarChart3,
   Calendar,
   CheckCircle2,
   ClipboardList,
@@ -49,6 +50,7 @@ import { EventPublicView } from "@/components/EventPublicView";
 import { AccountSecurityPanel } from "./AccountSecurityPanel";
 import { ApplicationsTab } from "./ApplicationsTab";
 import { BulkMailTab } from "./BulkMailTab";
+import { EventAnalyticsPanel } from "./EventAnalyticsPanel";
 import { EventModal, type EventFormState } from "./EventModal";
 import { ProfileTab } from "./ProfileTab";
 import { RecruitmentTab } from "./RecruitmentTab";
@@ -168,6 +170,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [previewEvent, setPreviewEvent] = useState<EventItem | null>(null);
+  const [eventsSubView, setEventsSubView] = useState<"list" | "analytics">("list");
   const [eventSearch, setEventSearch] = useState("");
   const [eventForm, setEventForm] = useState<EventFormState>({
     title: "",
@@ -189,6 +192,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
     status: "draft",
     publication_status: "draft",
     is_featured: false,
+    banner_focal_point: "50% 50%",
     organiser_ids: [],
     assigned_team_member_ids: [],
   });
@@ -363,6 +367,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
       status: "draft",
       publication_status: "draft",
       is_featured: false,
+      banner_focal_point: "50% 50%",
       organiser_ids: [],
       assigned_team_member_ids: [],
     });
@@ -395,6 +400,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
       status: ev.status,
       publication_status: ev.publication_status,
       is_featured: ev.is_featured,
+      banner_focal_point: ev.banner_focal_point || "50% 50%",
       organiser_ids: ev.organiser_ids || [],
       assigned_team_member_ids: ev.assigned_team_member_ids || [],
     });
@@ -430,6 +436,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
       status: eventForm.status,
       publication_status: eventForm.publication_status,
       is_featured: eventForm.is_featured,
+      banner_focal_point: eventForm.banner_focal_point || "50% 50%",
     };
 
     const url = editingEvent ? `/api/crm/events/${editingEvent.id}` : "/api/crm/events";
@@ -992,18 +999,34 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
           {/* EVENTS TAB */}
           {activeTab === "events" && (
             <div className="space-y-6">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="relative w-full sm:w-80">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6368]" />
-                  <input
-                    type="search"
-                    placeholder="Search events..."
-                    value={eventSearch}
-                    onChange={(e) => setEventSearch(e.target.value)}
-                    className="w-full rounded-full border border-[#DADCE0] bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-[#4285F4]"
-                  />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EAED] pb-3">
+                <div className="inline-flex rounded-full border border-[#DADCE0] bg-white p-1">
+                  <button
+                    type="button"
+                    onClick={() => setEventsSubView("list")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                      eventsSubView === "list"
+                        ? "bg-[#4285F4] text-white"
+                        : "text-[#5F6368] hover:text-[#202124]"
+                    }`}
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    Events List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEventsSubView("analytics")}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                      eventsSubView === "analytics"
+                        ? "bg-[#4285F4] text-white"
+                        : "text-[#5F6368] hover:text-[#202124]"
+                    }`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    Event Analytics
+                  </button>
                 </div>
-                {canManageEvents && (
+                {canManageEvents && eventsSubView === "list" && (
                   <button
                     type="button"
                     onClick={openCreateEvent}
@@ -1014,6 +1037,23 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                   </button>
                 )}
               </div>
+
+              {eventsSubView === "analytics" ? (
+                <EventAnalyticsPanel backendOrigin={backendOrigin} />
+              ) : (
+                <>
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div className="relative w-full sm:w-80">
+                      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6368]" />
+                      <input
+                        type="search"
+                        placeholder="Search events..."
+                        value={eventSearch}
+                        onChange={(e) => setEventSearch(e.target.value)}
+                        className="w-full rounded-full border border-[#DADCE0] bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-[#4285F4]"
+                      />
+                    </div>
+                  </div>
 
               <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
                 <table className="w-full text-left text-sm">
@@ -1094,6 +1134,8 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                   </tbody>
                 </table>
               </div>
+                </>
+              )}
 
             </div>
           )}
@@ -1457,7 +1499,6 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                   </tbody>
                 </table>
               </div>
-
             </div>
           )}
 
