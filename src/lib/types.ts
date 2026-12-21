@@ -15,6 +15,7 @@ export interface EventItem {
   cover_image_url?: string | null;
   start_datetime: string;
   end_datetime?: string | null;
+  timezone?: string;
   venue: string;
   location_details?: string | null;
   category: string;
@@ -22,6 +23,14 @@ export interface EventItem {
   what_you_will_learn: string[];
   speakers: EventSpeakerItem[];
   organiser_ids: string[];
+  assigned_team_member_ids?: string[];
+  assigned_team?: {
+    id: string;
+    full_name: string;
+    designation: string;
+    department_name?: string | null;
+    profile_picture?: string | null;
+  }[];
   registration_url?: string | null;
   status: "draft" | "published" | "completed" | "cancelled";
   publication_status: "draft" | "published" | "scheduled";

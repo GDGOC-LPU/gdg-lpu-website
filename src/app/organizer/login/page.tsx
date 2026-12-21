@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
 import { safeJson } from "@/lib/safeJson";
@@ -17,8 +17,14 @@ const ORGANIZER_ROLES = new Set([
   "viewer",
 ]);
 
-export default function OrganizerLoginPage() {
+function OrganizerLoginInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextRaw = searchParams.get("next") || "";
+  const safeNext =
+    nextRaw.startsWith("/organizer") && !nextRaw.startsWith("/organizer/login")
+      ? nextRaw
+      : "/organizer";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +56,7 @@ export default function OrganizerLoginPage() {
         setError("Access restricted. Use the Team Portal (/team) for team member accounts.");
         return;
       }
-      router.push("/organizer");
+      router.push(safeNext);
       router.refresh();
     } catch {
       setError("Unable to reach authentication service.");
@@ -133,5 +139,13 @@ export default function OrganizerLoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function OrganizerLoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F8F9FA]" />}>
+      <OrganizerLoginInner />
+    </Suspense>
   );
 }

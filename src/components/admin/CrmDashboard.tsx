@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -44,18 +44,57 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
 import { formatApiError } from "@/lib/formatApiError";
+import { EventPublicView } from "@/components/EventPublicView";
 import { AccountSecurityPanel } from "./AccountSecurityPanel";
 import { ApplicationsTab } from "./ApplicationsTab";
 import { BulkMailTab } from "./BulkMailTab";
+import { EventModal, type EventFormState } from "./EventModal";
 import { ProfileTab } from "./ProfileTab";
 import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
 type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "audit" | "profile";
 
+const TAB_TO_HREF: Record<TabId, string> = {
+  overview: "/organizer",
+  recruitment: "/organizer/recruitment",
+  applications: "/organizer/applications",
+  events: "/organizer/events",
+  organisers: "/organizer/organisers",
+  team: "/organizer/team",
+  cms: "/organizer/cms",
+  bulk_mail: "/organizer/bulk-mail",
+  users: "/organizer/users",
+  audit: "/organizer/audit",
+  profile: "/organizer/profile",
+};
+
+function pathnameToTab(pathname: string | null): TabId | null {
+  if (!pathname || !pathname.startsWith("/organizer")) return null;
+  const rest = pathname.slice("/organizer".length).replace(/^\/+/, "");
+  if (!rest || rest.startsWith("overview")) return "overview";
+  const seg = rest.split("/")[0]?.toLowerCase();
+  const map: Record<string, TabId> = {
+    recruitment: "recruitment",
+    applications: "applications",
+    events: "events",
+    organisers: "organisers",
+    organizers: "organisers",
+    team: "team",
+    cms: "cms",
+    "bulk-mail": "bulk_mail",
+    bulk_mail: "bulk_mail",
+    users: "users",
+    audit: "audit",
+    profile: "profile",
+  };
+  return map[seg] || null;
+}
+
 interface CrmDashboardProps {
   initialUser: UserItem;
   backendOrigin: string;
+  initialTab?: TabId;
 }
 
 function resolveImg(url: string | null | undefined, backendOrigin: string) {
@@ -65,11 +104,31 @@ function resolveImg(url: string | null | undefined, backendOrigin: string) {
   return url;
 }
 
-export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) {
+export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overview" }: CrmDashboardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState<UserItem>(initialUser);
   const currentAvatarUrl = resolveImg(currentUser.profile_picture, backendOrigin);
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+
+  useEffect(() => {
+    const resolved = pathnameToTab(pathname);
+    if (resolved && resolved !== activeTab) {
+      setActiveTab(resolved);
+    }
+  }, [pathname, activeTab]);
+
+  const navigateToTab = useCallback(
+    (tab: TabId) => {
+      setActiveTab(tab);
+      setSidebarOpen(false);
+      const href = TAB_TO_HREF[tab];
+      if (pathname !== href) {
+        router.push(href);
+      }
+    },
+    [pathname, router]
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -107,12 +166,15 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [previewEvent, setPreviewEvent] = useState<EventItem | null>(null);
   const [eventSearch, setEventSearch] = useState("");
-  const [eventForm, setEventForm] = useState({
+  const [eventForm, setEventForm] = useState<EventFormState>({
     title: "",
     short_description: "",
     full_description: "",
-    start_datetime: "",
-    end_datetime: "",
+    start_date: "",
+    start_time: "10:00",
+    end_date: "",
+    end_time: "12:00",
+    timezone: "Asia/Kolkata",
     venue: "",
     location_details: "",
     category: "Workshop",
@@ -121,9 +183,11 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
     speaker_name: "",
     speaker_role: "",
     registration_url: "",
-    status: "draft" as EventItem["status"],
-    publication_status: "draft" as EventItem["publication_status"],
+    status: "draft",
+    publication_status: "draft",
     is_featured: false,
+    organiser_ids: [],
+    assigned_team_member_ids: [],
   });
   const [eventCoverFile, setEventCoverFile] = useState<File | null>(null);
   const [eventCoverPreview, setEventCoverPreview] = useState<string | null>(null);
@@ -275,12 +339,16 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
   // Event handlers
   function openCreateEvent() {
     setEditingEvent(null);
+    const today = new Date().toISOString().slice(0, 10);
     setEventForm({
       title: "",
       short_description: "",
       full_description: "",
-      start_datetime: new Date().toISOString().slice(0, 16),
-      end_datetime: "",
+      start_date: today,
+      start_time: "10:00",
+      end_date: today,
+      end_time: "12:00",
+      timezone: "Asia/Kolkata",
       venue: "",
       location_details: "",
       category: "Workshop",
@@ -292,6 +360,8 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       status: "draft",
       publication_status: "draft",
       is_featured: false,
+      organiser_ids: [],
+      assigned_team_member_ids: [],
     });
     setEventCoverFile(null);
     setEventCoverPreview(null);
@@ -300,12 +370,17 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
   function openEditEvent(ev: EventItem) {
     setEditingEvent(ev);
+    const s = ev.start_datetime ? new Date(ev.start_datetime) : null;
+    const e = ev.end_datetime ? new Date(ev.end_datetime) : null;
     setEventForm({
       title: ev.title,
       short_description: ev.short_description,
       full_description: ev.full_description,
-      start_datetime: ev.start_datetime ? new Date(ev.start_datetime).toISOString().slice(0, 16) : "",
-      end_datetime: ev.end_datetime ? new Date(ev.end_datetime).toISOString().slice(0, 16) : "",
+      start_date: s && !Number.isNaN(s.getTime()) ? s.toISOString().slice(0, 10) : "",
+      start_time: s && !Number.isNaN(s.getTime()) ? s.toISOString().slice(11, 16) : "10:00",
+      end_date: e && !Number.isNaN(e.getTime()) ? e.toISOString().slice(0, 10) : "",
+      end_time: e && !Number.isNaN(e.getTime()) ? e.toISOString().slice(11, 16) : "12:00",
+      timezone: ev.timezone || "Asia/Kolkata",
       venue: ev.venue,
       location_details: ev.location_details || "",
       category: ev.category,
@@ -317,6 +392,8 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       status: ev.status,
       publication_status: ev.publication_status,
       is_featured: ev.is_featured,
+      organiser_ids: ev.organiser_ids || [],
+      assigned_team_member_ids: ev.assigned_team_member_ids || [],
     });
     setEventCoverFile(null);
     setEventCoverPreview(resolveImg(ev.cover_image_url, backendOrigin));
@@ -325,12 +402,17 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
   async function submitEvent(e: React.FormEvent) {
     e.preventDefault();
+    const startIso = new Date(`${eventForm.start_date}T${eventForm.start_time || "00:00"}`).toISOString();
+    const endIso = eventForm.end_date
+      ? new Date(`${eventForm.end_date}T${eventForm.end_time || eventForm.start_time || "23:59"}`).toISOString()
+      : null;
     const payload = {
       title: eventForm.title,
       short_description: eventForm.short_description,
       full_description: eventForm.full_description,
-      start_datetime: new Date(eventForm.start_datetime).toISOString(),
-      end_datetime: eventForm.end_datetime ? new Date(eventForm.end_datetime).toISOString() : null,
+      start_datetime: startIso,
+      end_datetime: endIso,
+      timezone: eventForm.timezone || "Asia/Kolkata",
       venue: eventForm.venue,
       location_details: eventForm.location_details || null,
       category: eventForm.category,
@@ -339,6 +421,8 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
       speakers: eventForm.speaker_name
         ? [{ name: eventForm.speaker_name, role: eventForm.speaker_role || null }]
         : [],
+      organiser_ids: eventForm.organiser_ids,
+      assigned_team_member_ids: eventForm.assigned_team_member_ids,
       registration_url: eventForm.registration_url || null,
       status: eventForm.status,
       publication_status: eventForm.publication_status,
@@ -659,19 +743,20 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
           </button>
         </div>
 
-        <nav className="space-y-1 p-4">
+        <nav className="space-y-1 p-4 pb-28 overflow-y-auto max-h-[calc(100vh-11rem)]">
           {navItems
             .filter((i) => i.show)
             .map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
+              const href = TAB_TO_HREF[item.id];
               return (
-                <button
+                <Link
                   key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setSidebarOpen(false);
+                  href={href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToTab(item.id);
                   }}
                   className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                     active
@@ -679,9 +764,9 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                       : "text-[#5F6368] hover:bg-[#F8F9FA] hover:text-[#202124]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </button>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
               );
             })}
         </nav>
@@ -716,12 +801,22 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-base font-bold capitalize sm:text-lg">{activeTab}</h1>
+            <div>
+              <p className="text-[11px] font-medium text-[#5F6368]">
+                <Link href="/organizer" className="hover:underline">Organizer CRM</Link>
+                {activeTab !== "overview" && (
+                  <> / <span className="text-[#202124]">{navItems.find((n) => n.id === activeTab)?.label || activeTab}</span></>
+                )}
+              </p>
+              <h1 className="text-base font-bold sm:text-lg">
+                {navItems.find((n) => n.id === activeTab)?.label || activeTab}
+              </h1>
+            </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setActiveTab("profile")}
+            onClick={() => navigateToTab("profile")}
             title="Edit My Profile"
             className="flex items-center gap-3 rounded-xl px-2 py-1 text-right transition-colors hover:bg-[#F8F9FA]"
           >
@@ -764,7 +859,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
               </span>
               <button
                 type="button"
-                onClick={() => setActiveTab("profile")}
+                onClick={() => navigateToTab("profile")}
                 className="rounded-full bg-[#B06000] px-4 py-1.5 font-bold text-white"
               >
                 Change Password Now
@@ -832,7 +927,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                       <button
                         type="button"
                         onClick={() => {
-                          setActiveTab("events");
+                          navigateToTab("events");
                           openCreateEvent();
                         }}
                         className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#4285F4]"
@@ -845,7 +940,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                       <button
                         type="button"
                         onClick={() => {
-                          setActiveTab("organisers");
+                          navigateToTab("organisers");
                           openCreateOrg();
                         }}
                         className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#34A853]"
@@ -857,7 +952,7 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
                     {canManageContent && (
                       <button
                         type="button"
-                        onClick={() => setActiveTab("cms")}
+                        onClick={() => navigateToTab("cms")}
                         className="flex items-center justify-between rounded-xl border border-[#E8EAED] px-4 py-3 text-left text-sm font-semibold hover:border-[#FBBC04]"
                       >
                         <span>Update Website Content</span>
@@ -1414,235 +1509,43 @@ export function CrmDashboard({ initialUser, backendOrigin }: CrmDashboardProps) 
 
       {/* EVENT CREATE/EDIT MODAL */}
       {eventModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
-              <h2 className="text-lg font-bold">
-                {editingEvent ? "Edit Event" : "Create New Event"}
-              </h2>
-              <button type="button" onClick={() => setEventModalOpen(false)}>
-                <X className="h-5 w-5 text-[#5F6368]" />
-              </button>
-            </div>
-            <form onSubmit={submitEvent} className="mt-5 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold">Event Title</label>
-                  <input
-                    required
-                    value={eventForm.title}
-                    onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold">Short Description</label>
-                  <input
-                    required
-                    value={eventForm.short_description}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, short_description: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold">Full Description</label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={eventForm.full_description}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, full_description: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Start Date & Time</label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={eventForm.start_datetime}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, start_datetime: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold">End Date & Time</label>
-                  <input
-                    type="datetime-local"
-                    value={eventForm.end_datetime}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, end_datetime: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Venue</label>
-                  <input
-                    required
-                    value={eventForm.venue}
-                    onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Category</label>
-                  <select
-                    value={eventForm.category}
-                    onChange={(e) => setEventForm({ ...eventForm, category: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  >
-                    <option>Workshop</option>
-                    <option>Hackathon</option>
-                    <option>Technical Talk</option>
-                    <option>Community Meetup</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Event Status</label>
-                  <select
-                    value={eventForm.status}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, status: e.target.value as EventItem["status"] })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="published">Published</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Publication Status</label>
-                  <select
-                    value={eventForm.publication_status}
-                    onChange={(e) =>
-                      setEventForm({
-                        ...eventForm,
-                        publication_status: e.target.value as EventItem["publication_status"],
-                      })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="published">Published</option>
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold">Registration URL (Free External Link)</label>
-                  <input
-                    value={eventForm.registration_url}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, registration_url: e.target.value })
-                    }
-                    placeholder="https://gdg.community.dev/..."
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Speaker Name (Optional)</label>
-                  <input
-                    value={eventForm.speaker_name}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, speaker_name: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold">Speaker Role (Optional)</label>
-                  <input
-                    value={eventForm.speaker_role}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, speaker_role: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold">What Participants Will Learn (one per line)</label>
-                  <textarea
-                    rows={2}
-                    value={eventForm.what_you_will_learn}
-                    onChange={(e) =>
-                      setEventForm({ ...eventForm, what_you_will_learn: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold">Cover Banner Image (PNG/JPG/WebP, max 5MB)</label>
-                  <div className="mt-1 flex items-center gap-4">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-bold hover:bg-[#F8F9FA]">
-                      <Upload className="h-4 w-4" />
-                      Choose Cover
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file && validateImageFile(file)) {
-                            setEventCoverFile(file);
-                            setEventCoverPreview(URL.createObjectURL(file));
-                          }
-                        }}
-                      />
-                    </label>
-                    {eventCoverPreview && (
-                      <img
-                        src={eventCoverPreview}
-                        alt="Cover Preview"
-                        className="h-14 w-24 rounded-lg border object-cover"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="flex justify-end gap-3 border-t border-[#E8EAED] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setEventModalOpen(false)}
-                  className="rounded-full border border-[#DADCE0] px-5 py-2 text-xs font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#4285F4] px-6 py-2 text-xs font-bold text-white"
-                >
-                  Save Event
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <EventModal
+          editingEvent={editingEvent}
+          form={eventForm}
+          setForm={setEventForm}
+          members={members}
+          organisers={organisers}
+          coverPreview={eventCoverPreview}
+          onCoverConfirmed={(file, previewUrl) => {
+            setEventCoverFile(file);
+            setEventCoverPreview(previewUrl);
+          }}
+          validateImageFile={validateImageFile}
+          onClose={() => setEventModalOpen(false)}
+          onSubmit={submitEvent}
+          backendOrigin={backendOrigin}
+        />
       )}
 
       {/* EVENT PREVIEW MODAL */}
       {previewEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between">
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-[#F8F9FA] p-4 shadow-xl sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
               <span className="rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-bold text-[#1967D2]">
-                Event Preview
+                Public Event Page Preview
               </span>
               <button type="button" onClick={() => setPreviewEvent(null)}>
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5 text-[#5F6368]" />
               </button>
             </div>
-            <h3 className="mt-4 text-xl font-bold">{previewEvent.title}</h3>
-            <p className="mt-2 text-sm text-[#5F6368]">{previewEvent.short_description}</p>
-            <p className="mt-4 text-xs text-[#5F6368]">
-              Venue: {previewEvent.venue} · {new Date(previewEvent.start_datetime).toLocaleString("en-IN")}
-            </p>
-            <p className="mt-3 whitespace-pre-line text-sm">{previewEvent.full_description}</p>
+            <EventPublicView
+              isPreview
+              event={{
+                ...previewEvent,
+                cover_image_url: resolveImg(previewEvent.cover_image_url, backendOrigin),
+              }}
+            />
           </div>
         </div>
       )}
