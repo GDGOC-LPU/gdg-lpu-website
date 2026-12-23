@@ -106,6 +106,26 @@ export function RecruitmentTab({
     loadRecruitment();
   }, [loadRecruitment]);
 
+  const stageCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      ALL: apps.length,
+      PENDING_REVIEW: 0,
+      SHORTLISTED: 0,
+      INTERVIEW_SCHEDULED: 0,
+      SELECTED: 0,
+      REJECTED: 0,
+      ON_HOLD: 0,
+    };
+    for (const a of apps) {
+      if (a.status in counts) {
+        counts[a.status] += 1;
+      } else {
+        counts[a.status] = (counts[a.status] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [apps]);
+
   const filtered = useMemo(() => {
     return apps.filter((a) => {
       if (stage !== "ALL" && a.status !== stage) return false;
@@ -204,6 +224,31 @@ export function RecruitmentTab({
 
   return (
     <div className="space-y-6">
+      {/* Stage Summary Counts */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        {[
+          { id: "ALL", label: "Total", accent: "border-t-[#202124]" },
+          { id: "PENDING_REVIEW", label: "Pending", accent: "border-t-[#FBBC04]" },
+          { id: "SHORTLISTED", label: "Shortlisted", accent: "border-t-[#4285F4]" },
+          { id: "INTERVIEW_SCHEDULED", label: "Interview", accent: "border-t-[#9334E6]" },
+          { id: "SELECTED", label: "Selected", accent: "border-t-[#34A853]" },
+          { id: "REJECTED", label: "Rejected", accent: "border-t-[#EA4335]" },
+          { id: "ON_HOLD", label: "On Hold", accent: "border-t-[#5F6368]" },
+        ].map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            onClick={() => setStage(card.id)}
+            className={`rounded-2xl border border-[#E8EAED] border-t-4 ${card.accent} bg-white p-3.5 text-left shadow-2xs transition-all hover:border-[#4285F4]/50 ${
+              stage === card.id ? "ring-2 ring-[#4285F4]/30" : ""
+            }`}
+          >
+            <p className="text-xl font-bold text-[#202124]">{stageCounts[card.id] ?? 0}</p>
+            <p className="mt-0.5 text-[11px] font-semibold text-[#5F6368]">{card.label}</p>
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {STAGES.map((st) => (
@@ -215,7 +260,7 @@ export function RecruitmentTab({
                 stage === st.id ? "bg-[#202124] text-white" : "border border-[#DADCE0] bg-white text-[#5F6368]"
               }`}
             >
-              {st.label}
+              {st.label} ({stageCounts[st.id] ?? 0})
             </button>
           ))}
         </div>
