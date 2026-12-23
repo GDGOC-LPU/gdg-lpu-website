@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Edit3,
   Eye,
+  EyeOff,
   FileText,
   FolderKanban,
   LayoutDashboard,
@@ -688,6 +689,22 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
     }
   }
 
+  async function toggleMemberVisibility(m: TeamMember) {
+    const nextVisible = !m.is_visible;
+    const res = await fetch(`/api/crm/team/members/${m.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_visible: nextVisible }),
+    });
+    if (res.ok) {
+      notify("success", nextVisible ? `${m.full_name} is now visible on /our-team.` : `${m.full_name} is now hidden from /our-team.`);
+      await loadAllData();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      notify("error", formatApiError(err, "Failed to update visibility."));
+    }
+  }
+
   async function updateUserRole(userId: string, role: string) {
     const res = await fetch(`/api/crm/users/${userId}/roles`, {
       method: "PATCH",
@@ -1308,7 +1325,29 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                           </div>
                         </div>
                         {canManageTeam && (
-                          <div className="mt-4 flex justify-end gap-2 border-t border-[#F1F3F4] pt-3">
+                          <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#F1F3F4] pt-3">
+                            <button
+                              type="button"
+                              onClick={() => toggleMemberVisibility(m)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                                m.is_visible
+                                  ? "text-[#5F6368] hover:bg-[#F1F3F4]"
+                                  : "text-[#34A853] hover:bg-[#E6F4EA]"
+                              }`}
+                              title={m.is_visible ? "Hide from /our-team" : "Show on /our-team"}
+                            >
+                              {m.is_visible ? (
+                                <>
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                  Hide
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="h-3.5 w-3.5" />
+                                  Show
+                                </>
+                              )}
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEditMember(m)}
@@ -1877,6 +1916,14 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                   />
                 )}
               </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#202124]">
+                <input
+                  type="checkbox"
+                  checked={memberForm.is_visible}
+                  onChange={(e) => setMemberForm({ ...memberForm, is_visible: e.target.checked })}
+                />
+                Visible on /our-team (Public Site)
+              </label>
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
