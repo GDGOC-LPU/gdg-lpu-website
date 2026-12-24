@@ -77,12 +77,16 @@ export default async function JoinPage() {
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
               <Sparkles className="h-6 w-6 text-[#4285F4]" />
-              <h2 className="mt-3 text-lg font-bold">Recruitment Process</h2>
+              <h2 className="mt-3 text-lg font-bold">Recruitment Process &amp; Timeline</h2>
               <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-sm text-[#5F6368]">
                 <li>Complete the 6-step application form below.</li>
-                <li>Role-specific portfolio & resume review.</li>
-                <li>Shortlisting & interview with GDG LPU leads.</li>
-                <li>Selection & official team onboarding.</li>
+                <li>Role-specific portfolio &amp; resume link review.</li>
+                <li>
+                  Shortlisting &amp; interviews: <strong className="text-[#202124]">6 Jan – 14 Jan</strong>.
+                </li>
+                <li>
+                  Final results announcement: <strong className="text-[#202124]">18 Jan</strong>, followed by team onboarding.
+                </li>
               </ol>
             </div>
             <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
@@ -103,8 +107,8 @@ export default async function JoinPage() {
               <Calendar className="h-6 w-6 text-[#FBBC04]" />
               <h2 className="mt-3 text-lg font-bold">Submission Instructions</h2>
               <p className="mt-3 text-sm text-[#5F6368]">
-                Keep your LPU registration number, PDF resume, and relevant GitHub/design/social
-                work links ready. Your draft is saved automatically in your browser.
+                Keep your LPU registration number, an accessible resume link (Google Drive / OneDrive / Dropbox),
+                and relevant GitHub/LinkedIn/portfolio links ready. Your draft is saved automatically in your browser.
               </p>
             </div>
           </div>
@@ -135,6 +139,10 @@ export default async function JoinPage() {
               <div>
                 <p className="font-bold text-[#202124]">Can I apply to more than one department?</p>
                 <p className="mt-1">Yes, you can choose a first preference and an optional second preference.</p>
+              </div>
+              <div>
+                <p className="font-bold text-[#202124]">What is the interview and result timeline?</p>
+                <p className="mt-1">Interviews take place from 6 January to 14 January, and final results will be announced on 18 January. Next updates will be sent via email.</p>
               </div>
               <div>
                 <p className="font-bold text-[#202124]">When do I get access to the Team Portal?</p>
