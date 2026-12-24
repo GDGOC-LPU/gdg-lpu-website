@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, ExternalLink, Eye, Search, Settings, UserCheck, X } from "lucide-react";
+import { CheckSquare, Download, ExternalLink, Eye, Loader2, Search, Settings, UserCheck, X } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
 import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
 import type { TeamDepartment } from "@/lib/types";
@@ -75,6 +75,9 @@ export function RecruitmentTab({
   const [detailApp, setDetailApp] = useState<RecruitmentAppItem | null>(null);
   const [onboardApp, setOnboardApp] = useState<RecruitmentAppItem | null>(null);
   const [showConfig, setShowConfig] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
+  const [bulkStatus, setBulkStatus] = useState("SHORTLISTED");
 
   const [reviewForm, setReviewForm] = useState({
     status: "SHORTLISTED",
@@ -222,6 +225,53 @@ export function RecruitmentTab({
     }
   }
 
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((a) => selectedIds.includes(a.id));
+
+  function toggleSelectAllVisible() {
+    if (allVisibleSelected) {
+      const visibleSet = new Set(filtered.map((a) => a.id));
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...filtered.map((a) => a.id)])));
+    }
+  }
+
+  function toggleSelectOne(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  async function handleBulkReview(targetStatus: string) {
+    if (selectedIds.length === 0) return;
+    setBulkUpdating(true);
+    try {
+      const res = await fetch("/api/crm/recruitment/applications/bulk-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          application_ids: selectedIds,
+          status: targetStatus,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify("error", formatApiError(data, "Bulk update failed."));
+        return;
+      }
+      onNotify(
+        "success",
+        `Updated ${data.updated_count ?? selectedIds.length} applicant(s) to ${targetStatus.replaceAll("_", " ")}.`
+      );
+      setSelectedIds([]);
+      await loadRecruitment();
+      await onRefreshAll();
+    } finally {
+      setBulkUpdating(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Stage Summary Counts */}
@@ -359,10 +409,66 @@ export function RecruitmentTab({
         </select>
       </div>
 
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4285F4]/30 bg-[#E8F0FE]/70 px-4 py-3 text-xs">
+          <div className="flex items-center gap-2 font-bold text-[#1967D2]">
+            <CheckSquare className="h-4 w-4" />
+            <span>{selectedIds.length} applicant(s) selected</span>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="ml-2 rounded-full border border-[#4285F4]/30 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5F6368] hover:text-[#202124]"
+            >
+              Clear
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={bulkUpdating}
+              onClick={() => handleBulkReview("SHORTLISTED")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#4285F4] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#1967D2] disabled:opacity-60"
+            >
+              {bulkUpdating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Shortlist Selected
+            </button>
+            <select
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value)}
+              className="rounded-full border border-[#DADCE0] bg-white px-3 py-1.5 text-xs font-semibold"
+            >
+              <option value="SHORTLISTED">Shortlisted</option>
+              <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
+              <option value="SELECTED">Selected</option>
+              <option value="PENDING_REVIEW">Pending Review</option>
+              <option value="ON_HOLD">On Hold</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+            <button
+              type="button"
+              disabled={bulkUpdating}
+              onClick={() => handleBulkReview(bulkStatus)}
+              className="rounded-full border border-[#DADCE0] bg-white px-4 py-1.5 text-xs font-bold text-[#202124] hover:border-[#4285F4] disabled:opacity-60"
+            >
+              Apply Status
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
             <tr>
+              <th className="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  aria-label="Select all visible applicants"
+                  checked={allVisibleSelected}
+                  onChange={toggleSelectAllVisible}
+                  className="h-4 w-4 rounded border-[#DADCE0] accent-[#4285F4]"
+                />
+              </th>
               <th className="px-4 py-3">Applicant</th>
               <th className="px-4 py-3">Reg No., Course & CGPA</th>
               <th className="px-4 py-3">Preferred Dept & Role</th>
@@ -373,7 +479,16 @@ export function RecruitmentTab({
           </thead>
           <tbody className="divide-y divide-[#F1F3F4]">
             {filtered.map((app) => (
-              <tr key={app.id} className="hover:bg-[#F8F9FA]/60">
+              <tr key={app.id} className={`hover:bg-[#F8F9FA]/60 ${selectedIds.includes(app.id) ? "bg-[#E8F0FE]/30" : ""}`}>
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${app.full_name}`}
+                    checked={selectedIds.includes(app.id)}
+                    onChange={() => toggleSelectOne(app.id)}
+                    className="h-4 w-4 rounded border-[#DADCE0] accent-[#4285F4]"
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <p className="font-bold text-[#202124]">{app.full_name}</p>
                   <p className="text-xs text-[#5F6368]">{app.personal_email}</p>
