@@ -475,8 +475,8 @@ export function TeamDashboardClient({
 
         {/* A4 Offer Letter Modal */}
         {showOfferModal && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:p-6 print:static print:bg-white print:p-0">
-            <div className="relative w-full max-w-[225mm] rounded-3xl bg-[#F8F9FA] p-4 shadow-2xl sm:p-6 print:rounded-none print:bg-white print:p-0 print:shadow-none">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:p-6 print:static print:block print:overflow-visible print:bg-white print:p-0">
+            <div className="relative w-full max-w-[225mm] rounded-3xl bg-[#F8F9FA] p-4 shadow-2xl sm:p-6 print:max-w-none print:overflow-visible print:rounded-none print:bg-white print:p-0 print:shadow-none">
               <button
                 type="button"
                 onClick={() => setShowOfferModal(false)}

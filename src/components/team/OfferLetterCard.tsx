@@ -43,7 +43,7 @@ export function OfferLetterCard({
         @media print {
           @page {
             size: A4;
-            margin: 0;
+            margin: 8mm;
           }
           body {
             background: #ffffff !important;
@@ -73,7 +73,7 @@ export function OfferLetterCard({
       </div>
 
       {/* A4 Sheet Container */}
-      <div className="relative mx-auto w-full max-w-[210mm] min-h-[296mm] overflow-hidden rounded-2xl border border-[#E8EAED] bg-white p-8 shadow-sm sm:p-12 flex flex-col justify-between print:h-[296mm] print:min-h-0 print:rounded-none print:border-0 print:p-12 print:shadow-none">
+      <div className="relative mx-auto w-full max-w-[210mm] min-h-[296mm] overflow-hidden rounded-2xl border border-[#E8EAED] bg-white p-8 shadow-sm sm:p-12 flex flex-col justify-between print:block print:min-h-0 print:h-auto print:overflow-visible print:rounded-none print:border-0 print:p-6 print:shadow-none">
         {/* Decorative GDG Corner Accents */}
         <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-32 w-8 rounded-bl-3xl bg-[#EA4335]/85" />
         <div aria-hidden="true" className="pointer-events-none absolute right-0 top-28 h-16 w-3 rounded-l-2xl bg-[#4285F4]/85" />
@@ -106,7 +106,7 @@ export function OfferLetterCard({
           </div>
 
           {/* Title & Date */}
-          <div className="mt-6 space-y-4 text-[13px] leading-relaxed text-[#202124]">
+          <div className="mt-6 space-y-4 text-[13px] leading-relaxed text-[#202124] print:mt-4 print:space-y-3 print:text-[12px] print:leading-snug">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#4285F4]">
                 Official Appointment &amp; Offer of Membership
@@ -191,7 +191,7 @@ export function OfferLetterCard({
         </div>
 
         {/* Dual Signature Footer */}
-        <div className="mt-6 grid grid-cols-2 gap-6 border-t border-[#E8EAED] pt-5">
+        <div className="mt-6 grid grid-cols-2 gap-6 border-t border-[#E8EAED] pt-5 break-inside-avoid print:mt-6 print:pt-4">
           <div>
             <p className="text-xs text-[#5F6368]">Issued on behalf of GDG LPU,</p>
             <div className="mt-3 flex h-16 items-end">
