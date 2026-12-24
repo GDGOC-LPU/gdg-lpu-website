@@ -132,7 +132,15 @@ export function Footer({ siteContent }: FooterProps) {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#E8EAED] pt-8 text-xs text-[#5F6368] sm:flex-row">
-          <p>Made with passion by the GDG LPU community.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p>Made with passion by the GDG LPU community.</p>
+            <Link href="/privacy-policy" className="font-medium hover:text-[#4285F4] hover:underline">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="font-medium hover:text-[#4285F4] hover:underline">
+              Terms &amp; Conditions
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#4285F4]" />
             <span className="h-2 w-2 rounded-full bg-[#EA4335]" />
