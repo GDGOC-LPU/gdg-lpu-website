@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckSquare, Download, ExternalLink, Eye, Loader2, Search, Settings, UserCheck, X } from "lucide-react";
+import { ArrowLeft, CheckSquare, Download, ExternalLink, Eye, Loader2, Mail, Monitor, Search, Send, Settings, Smartphone, UserCheck, X } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
 import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
 import type { TeamDepartment } from "@/lib/types";
@@ -78,6 +78,22 @@ export function RecruitmentTab({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [bulkStatus, setBulkStatus] = useState("SHORTLISTED");
+
+  // Direct Recruitment Mail Modal state
+  const [mailModalOpen, setMailModalOpen] = useState(false);
+  const [mailCategory, setMailCategory] = useState<string>("SHORTLISTED");
+  const [mailDept, setMailDept] = useState<string>("ALL");
+  const [excludedMailIds, setExcludedMailIds] = useState<string[]>([]);
+  const [mailSubject, setMailSubject] = useState("");
+  const [mailMessage, setMailMessage] = useState("");
+  const [mailHeaderColor, setMailHeaderColor] = useState<"blue" | "green" | "yellow" | "red">("blue");
+  const [mailCtaLabel, setMailCtaLabel] = useState("");
+  const [mailCtaUrl, setMailCtaUrl] = useState("");
+  const [mailStep, setMailStep] = useState<"compose" | "preview">("compose");
+  const [mailPreviewDevice, setMailPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [mailPreviewHtml, setMailPreviewHtml] = useState("");
+  const [mailRendering, setMailRendering] = useState(false);
+  const [mailSending, setMailSending] = useState(false);
 
   const [reviewForm, setReviewForm] = useState({
     status: "SHORTLISTED",
@@ -272,6 +288,107 @@ export function RecruitmentTab({
     }
   }
 
+  const mailCategoryApps = useMemo(() => {
+    return apps.filter((a) => {
+      if (mailCategory === "SELECTED_ROWS") {
+        if (!selectedIds.includes(a.id)) return false;
+      } else if (mailCategory !== "ALL" && a.status !== mailCategory) {
+        return false;
+      }
+      if (mailDept !== "ALL" && a.first_department !== mailDept) return false;
+      return Boolean(a.personal_email && a.personal_email.trim());
+    });
+  }, [apps, mailCategory, mailDept, selectedIds]);
+
+  const activeMailApps = useMemo(
+    () => mailCategoryApps.filter((a) => !excludedMailIds.includes(a.id)),
+    [mailCategoryApps, excludedMailIds]
+  );
+
+  const activeMailEmails = useMemo(
+    () => Array.from(new Set(activeMailApps.map((a) => a.personal_email.trim().toLowerCase()))),
+    [activeMailApps]
+  );
+
+  function openRecruitmentMail(initialCategory?: string) {
+    setMailCategory(initialCategory || (selectedIds.length > 0 ? "SELECTED_ROWS" : stage !== "ALL" ? stage : "SHORTLISTED"));
+    setMailDept(deptFilter);
+    setExcludedMailIds([]);
+    setMailStep("compose");
+    setMailModalOpen(true);
+  }
+
+  async function handlePreviewRecruitmentMail(e: React.FormEvent) {
+    e.preventDefault();
+    if (activeMailEmails.length === 0) {
+      onNotify("error", "No recipients selected for this category.");
+      return;
+    }
+    setMailRendering(true);
+    try {
+      const res = await fetch("/api/crm/bulk-email/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audience: "custom",
+          custom_emails: activeMailEmails.join(", "),
+          subject: mailSubject,
+          message: mailMessage,
+          header_color: mailHeaderColor,
+          badge_type: "none",
+          cta_label: mailCtaLabel.trim() || null,
+          cta_url: mailCtaUrl.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify("error", formatApiError(data, "Failed to render email preview."));
+        return;
+      }
+      setMailPreviewHtml(data.html || "");
+      setMailStep("preview");
+    } finally {
+      setMailRendering(false);
+    }
+  }
+
+  async function handleSendRecruitmentMail() {
+    if (activeMailEmails.length === 0) return;
+    setMailSending(true);
+    try {
+      const res = await fetch("/api/crm/bulk-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          audience: "custom",
+          custom_emails: activeMailEmails.join(", "),
+          subject: mailSubject,
+          message: mailMessage,
+          header_color: mailHeaderColor,
+          badge_type: "none",
+          cta_label: mailCtaLabel.trim() || null,
+          cta_url: mailCtaUrl.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify("error", formatApiError(data, "Failed to send recruitment email."));
+        return;
+      }
+      onNotify(
+        "success",
+        `Queued/sent ${data.sent_count ?? activeMailEmails.length} email(s) to ${mailCategory.replaceAll("_", " ")} candidates.`
+      );
+      setMailModalOpen(false);
+      setMailSubject("");
+      setMailMessage("");
+      setMailCtaLabel("");
+      setMailCtaUrl("");
+    } finally {
+      setMailSending(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Stage Summary Counts */}
@@ -314,7 +431,15 @@ export function RecruitmentTab({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openRecruitmentMail()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#4285F4] px-4 py-2 text-xs font-bold text-white hover:bg-[#1967D2]"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Mail Candidates
+          </button>
           <button
             type="button"
             onClick={() => setShowConfig((v) => !v)}
@@ -451,6 +576,14 @@ export function RecruitmentTab({
               className="rounded-full border border-[#DADCE0] bg-white px-4 py-1.5 text-xs font-bold text-[#202124] hover:border-[#4285F4] disabled:opacity-60"
             >
               Apply Status
+            </button>
+            <button
+              type="button"
+              onClick={() => openRecruitmentMail("SELECTED_ROWS")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#34A853] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#137333]"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Email Selected
             </button>
           </div>
         </div>
@@ -629,6 +762,307 @@ export function RecruitmentTab({
                 <button type="submit" className="rounded-full bg-[#34A853] px-5 py-2 text-xs font-bold text-white">Complete Onboarding</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {mailModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E8EAED] pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-[#202124]">
+                  Mail Recruitment Candidates
+                </h2>
+                <p className="text-xs text-[#5F6368]">
+                  View shortlisted or any recruitment category candidates and send a branded email directly.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMailModalOpen(false)}
+                className="rounded-full p-2 hover:bg-[#F1F3F4]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {mailStep === "preview" ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-[#202124]">Preview — {mailSubject}</p>
+                    <p className="text-xs text-[#5F6368]">
+                      Sending to <strong>{activeMailEmails.length}</strong> recipient(s)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setMailPreviewDevice("desktop")}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ${
+                        mailPreviewDevice === "desktop"
+                          ? "bg-[#202124] text-white"
+                          : "border border-[#DADCE0] bg-white text-[#5F6368]"
+                      }`}
+                    >
+                      <Monitor className="h-3.5 w-3.5" /> Desktop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMailPreviewDevice("mobile")}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ${
+                        mailPreviewDevice === "mobile"
+                          ? "bg-[#202124] text-white"
+                          : "border border-[#DADCE0] bg-white text-[#5F6368]"
+                      }`}
+                    >
+                      <Smartphone className="h-3.5 w-3.5" /> Mobile
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-4 flex justify-center">
+                  <div
+                    className={`w-full overflow-hidden rounded-xl border border-[#DADCE0] bg-white transition-all ${
+                      mailPreviewDevice === "mobile" ? "max-w-[390px]" : "max-w-[660px]"
+                    }`}
+                  >
+                    <iframe
+                      title="Recruitment Email Preview"
+                      srcDoc={mailPreviewHtml}
+                      className="h-[440px] w-full border-0"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setMailStep("compose")}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] px-5 py-2 text-xs font-bold"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Back to Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mailSending}
+                    onClick={handleSendRecruitmentMail}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#34A853] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#137333] disabled:opacity-60"
+                  >
+                    {mailSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                    {mailSending ? "Sending..." : `Confirm & Send (${activeMailEmails.length})`}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handlePreviewRecruitmentMail} className="space-y-4">
+                {/* Category Filter Pills */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-[#202124]">
+                      Select Candidate Category
+                    </label>
+                    <select
+                      value={mailDept}
+                      onChange={(e) => {
+                        setMailDept(e.target.value);
+                        setExcludedMailIds([]);
+                      }}
+                      className="rounded-full border border-[#DADCE0] bg-white px-3 py-1 text-xs font-semibold"
+                    >
+                      <option value="ALL">All Departments</option>
+                      {config?.departments.map((d) => (
+                        <option key={d.name} value={d.name}>{d.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMailCategory("SELECTED_ROWS");
+                          setExcludedMailIds([]);
+                        }}
+                        className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                          mailCategory === "SELECTED_ROWS"
+                            ? "bg-[#34A853] text-white"
+                            : "border border-[#34A853]/40 bg-[#E6F4EA] text-[#137333]"
+                        }`}
+                      >
+                        Selected Rows ({selectedIds.length})
+                      </button>
+                    )}
+                    {[
+                      { id: "SHORTLISTED", label: "Shortlisted" },
+                      { id: "PENDING_REVIEW", label: "Pending Review" },
+                      { id: "INTERVIEW_SCHEDULED", label: "Interview" },
+                      { id: "SELECTED", label: "Selected" },
+                      { id: "REJECTED", label: "Rejected" },
+                      { id: "ON_HOLD", label: "On Hold" },
+                      { id: "ALL", label: "All Applicants" },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setMailCategory(cat.id);
+                          setExcludedMailIds([]);
+                        }}
+                        className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                          mailCategory === cat.id
+                            ? "bg-[#202124] text-white"
+                            : "border border-[#DADCE0] bg-white text-[#5F6368]"
+                        }`}
+                      >
+                        {cat.label} ({stageCounts[cat.id] ?? 0})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Visible Candidate List */}
+                <div className="rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-3">
+                  <div className="mb-2 flex items-center justify-between text-xs">
+                    <span className="font-bold text-[#202124]">
+                      Recipients ({activeMailApps.length} / {mailCategoryApps.length} selected)
+                    </span>
+                    {excludedMailIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setExcludedMailIds([])}
+                        className="font-semibold text-[#4285F4] hover:underline"
+                      >
+                        Include All
+                      </button>
+                    )}
+                  </div>
+                  {mailCategoryApps.length === 0 ? (
+                    <p className="py-3 text-center text-xs text-[#5F6368]">
+                      No candidates found in this category/department.
+                    </p>
+                  ) : (
+                    <div className="max-h-44 overflow-y-auto divide-y divide-[#E8EAED] rounded-xl border border-[#E8EAED] bg-white">
+                      {mailCategoryApps.map((cand) => {
+                        const checked = !excludedMailIds.includes(cand.id);
+                        return (
+                          <label
+                            key={cand.id}
+                            className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-xs hover:bg-[#F8F9FA]"
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setExcludedMailIds((prev) =>
+                                    checked
+                                      ? [...prev, cand.id]
+                                      : prev.filter((x) => x !== cand.id)
+                                  )
+                                }
+                                className="h-3.5 w-3.5 accent-[#4285F4]"
+                              />
+                              <span className="truncate font-semibold text-[#202124]">
+                                {cand.full_name}
+                              </span>
+                              <span className="truncate text-[#5F6368]">
+                                {cand.personal_email}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-[11px] font-medium text-[#5F6368]">
+                              {cand.first_department} · {cand.status.replaceAll("_", " ")}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Email Content */}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-bold text-[#202124]">Subject *</label>
+                    <input
+                      required
+                      minLength={2}
+                      value={mailSubject}
+                      onChange={(e) => setMailSubject(e.target.value)}
+                      placeholder="e.g. Congratulations! You are Shortlisted for GDG LPU Interviews"
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-[#202124]">Header Banner</label>
+                    <select
+                      value={mailHeaderColor}
+                      onChange={(e) => setMailHeaderColor(e.target.value as "blue" | "green" | "yellow" | "red")}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    >
+                      <option value="blue">Blue</option>
+                      <option value="green">Green</option>
+                      <option value="yellow">Yellow</option>
+                      <option value="red">Red</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-[#202124]">Message Content *</label>
+                  <textarea
+                    required
+                    minLength={4}
+                    rows={5}
+                    value={mailMessage}
+                    onChange={(e) => setMailMessage(e.target.value)}
+                    placeholder="Write your message for the selected candidates..."
+                    className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="text-xs font-bold text-[#202124]">CTA Button Label (Optional)</label>
+                    <input
+                      value={mailCtaLabel}
+                      onChange={(e) => setMailCtaLabel(e.target.value)}
+                      placeholder="e.g. Book Interview Slot"
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-[#202124]">CTA Button URL (Optional)</label>
+                    <input
+                      type="url"
+                      value={mailCtaUrl}
+                      onChange={(e) => setMailCtaUrl(e.target.value)}
+                      placeholder="https://www.gdglpu.in"
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#E8EAED] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setMailModalOpen(false)}
+                    className="rounded-full border border-[#DADCE0] px-5 py-2 text-xs font-bold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={mailRendering || activeMailEmails.length === 0}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-6 py-2 text-xs font-bold text-white hover:bg-[#1967D2] disabled:opacity-60"
+                  >
+                    {mailRendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                    Preview &amp; Send ({activeMailEmails.length})
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
