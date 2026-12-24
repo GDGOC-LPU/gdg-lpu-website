@@ -43,7 +43,12 @@ export function OfferLetterCard({
         @media print {
           @page {
             size: A4;
-            margin: 10mm;
+            margin: 0;
+          }
+          body {
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
         }
       `}</style>
@@ -68,16 +73,16 @@ export function OfferLetterCard({
       </div>
 
       {/* A4 Sheet Container */}
-      <div className="relative mx-auto w-full max-w-[210mm] min-h-[297mm] overflow-hidden rounded-2xl border border-[#E8EAED] bg-white p-8 shadow-sm sm:p-12 flex flex-col justify-between print:min-h-0 print:rounded-none print:border-0 print:p-6 print:shadow-none">
+      <div className="relative mx-auto w-full max-w-[210mm] min-h-[296mm] overflow-hidden rounded-2xl border border-[#E8EAED] bg-white p-8 shadow-sm sm:p-12 flex flex-col justify-between print:h-[296mm] print:min-h-0 print:rounded-none print:border-0 print:p-12 print:shadow-none">
         {/* Decorative GDG Corner Accents */}
-        <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-32 w-10 rounded-bl-3xl bg-[#EA4335]/85" />
-        <div aria-hidden="true" className="pointer-events-none absolute right-0 top-28 h-16 w-4 rounded-l-2xl bg-[#4285F4]/85" />
+        <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-32 w-8 rounded-bl-3xl bg-[#EA4335]/85" />
+        <div aria-hidden="true" className="pointer-events-none absolute right-0 top-28 h-16 w-3 rounded-l-2xl bg-[#4285F4]/85" />
         <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-3 w-40 rounded-tr-full bg-[#34A853]/85" />
         <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-36 h-3 w-24 rounded-tr-full bg-[#FBBC04]/90" />
 
         <div>
           {/* Header: Single Official Logo + Contact Info */}
-          <div className="flex flex-col justify-between gap-4 border-b border-[#E8EAED] pb-6 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#E8EAED] pb-5 pr-8 sm:flex-row sm:items-center sm:pr-10">
             <Image
               src="/brand/gdg-lpu-logo.png"
               alt="Google Developer Groups on Campus · Lovely Professional University"
@@ -101,7 +106,7 @@ export function OfferLetterCard({
           </div>
 
           {/* Title & Date */}
-          <div className="mt-8 space-y-5 text-[13.5px] leading-relaxed text-[#202124]">
+          <div className="mt-6 space-y-4 text-[13px] leading-relaxed text-[#202124]">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#4285F4]">
                 Official Appointment &amp; Offer of Membership
@@ -186,7 +191,7 @@ export function OfferLetterCard({
         </div>
 
         {/* Dual Signature Footer */}
-        <div className="mt-10 grid gap-8 border-t border-[#E8EAED] pt-6 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-2 gap-6 border-t border-[#E8EAED] pt-5">
           <div>
             <p className="text-xs text-[#5F6368]">Issued on behalf of GDG LPU,</p>
             <div className="mt-3 flex h-16 items-end">
