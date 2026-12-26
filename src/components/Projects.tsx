@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Code2, ExternalLink, GitBranch, Users } from "lucide-react";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import type { ProjectItem } from "@/lib/types";
 
 interface ProjectsProps {
@@ -114,9 +115,9 @@ export function Projects({ projects, backendOrigin }: ProjectsProps) {
                   )}
 
                   <div className="mt-5 flex items-center gap-3 border-t border-[#F1F3F4] pt-4">
-                    {project.github_url && (
+                    {safeHttpUrl(project.github_url) && (
                       <a
-                        href={project.github_url}
+                        href={safeHttpUrl(project.github_url)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] px-4 py-1.5 text-xs font-bold text-[#202124] hover:border-[#202124]"
@@ -125,9 +126,9 @@ export function Projects({ projects, backendOrigin }: ProjectsProps) {
                         GitHub
                       </a>
                     )}
-                    {project.live_demo_url && (
+                    {safeHttpUrl(project.live_demo_url) && (
                       <a
-                        href={project.live_demo_url}
+                        href={safeHttpUrl(project.live_demo_url)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#34A853] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#137333]"

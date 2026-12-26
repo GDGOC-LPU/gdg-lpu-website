@@ -1,32 +1,22 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { safeJson } from "@/lib/safeJson";
+import { refreshTokens, setAuthCookies, validateCsrfOrigin, type RefreshedTokens } from "@/lib/security";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
-async function refreshAccessToken(refreshToken: string): Promise<string | null> {
-  try {
-    const res = await fetch(`${BACKEND_API_URL}/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const parsed = await safeJson<{ access_token?: string }>(res);
-    return parsed.ok && parsed.data.access_token ? parsed.data.access_token : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request: NextRequest) {
+  const csrfError = validateCsrfOrigin(request);
+  if (csrfError) return csrfError;
+
   const cookieStore = await cookies();
   let accessToken = cookieStore.get("gdg_access_token")?.value;
   const refreshToken = cookieStore.get("gdg_refresh_token")?.value;
+  let newTokens: RefreshedTokens | null = null;
 
   if (!accessToken && refreshToken) {
-    accessToken = (await refreshAccessToken(refreshToken)) || undefined;
+    newTokens = await refreshTokens(refreshToken);
+    accessToken = newTokens?.access_token;
   }
 
   if (!accessToken) {
@@ -44,14 +34,14 @@ export async function POST(request: NextRequest) {
     cache: "no-store",
   });
 
-  if (backendRes.status === 401 && refreshToken) {
-    const nextToken = await refreshAccessToken(refreshToken);
-    if (nextToken) {
+  if (backendRes.status === 401 && refreshToken && !newTokens) {
+    newTokens = await refreshTokens(refreshToken);
+    if (newTokens) {
       backendRes = await fetch(`${BACKEND_API_URL}/auth/change-password`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${nextToken}`,
+          Authorization: `Bearer ${newTokens.access_token}`,
         },
         body: JSON.stringify(body),
         cache: "no-store",
@@ -60,11 +50,15 @@ export async function POST(request: NextRequest) {
   }
 
   const parsed = await safeJson(backendRes);
-  if (!parsed.ok) {
-    return NextResponse.json(
-      { detail: parsed.detail },
-      { status: backendRes.status >= 400 ? backendRes.status : 502 }
-    );
+  const res = !parsed.ok
+    ? NextResponse.json(
+        { detail: parsed.detail },
+        { status: backendRes.status >= 400 ? backendRes.status : 502 }
+      )
+    : NextResponse.json(parsed.data, { status: backendRes.status });
+
+  if (newTokens) {
+    setAuthCookies(res, newTokens, request);
   }
-  return NextResponse.json(parsed.data, { status: backendRes.status });
+  return res;
 }

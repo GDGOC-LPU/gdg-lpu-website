@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Calendar, ExternalLink, GitBranch, UserPlus } from "lucide-react";
 
+import { safeHttpUrl } from "@/lib/safeUrl";
+
 interface JoinCommunityProps {
   joinUrl?: string;
 }
 
 export function JoinCommunity({ joinUrl }: JoinCommunityProps) {
-  const whatsappUrl = joinUrl?.trim() || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj";
+  const whatsappUrl =
+    safeHttpUrl(joinUrl) || "https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj";
 
   return (
     <section className="py-20">

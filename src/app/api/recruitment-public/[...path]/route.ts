@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { validateCsrfOrigin } from "@/lib/security";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 const BACKEND_API_KEY = process.env.BACKEND_API_KEY || "";
@@ -9,6 +10,9 @@ async function handle(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {
+  const csrfError = validateCsrfOrigin(request);
+  if (csrfError) return csrfError;
+
   const { path } = await context.params;
   const joined = path.join("/");
   if (!ALLOWED_PATHS.has(joined)) {

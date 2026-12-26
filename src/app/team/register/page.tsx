@@ -254,8 +254,8 @@ export default function TeamRegisterPage() {
               3. Account Security
             </h2>
             <div>
-              <label className="text-xs font-bold">Account Password (min 8 chars) *</label>
-              <input type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+              <label className="text-xs font-bold">Account Password (min 12 chars) *</label>
+              <input type="password" required minLength={12} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
             </div>
           </section>
 
