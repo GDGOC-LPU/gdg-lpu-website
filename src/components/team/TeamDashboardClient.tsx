@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BookOpen, Calendar, CheckCircle2, Download, ExternalLink, Eye, FileText, LogOut, Megaphone, Save, ShieldCheck, Upload, X } from "lucide-react";
 import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 import { GDG_NDA_RULES, GDG_TERMS_SECTIONS } from "@/lib/gdgLegal";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import { OfferLetterCard } from "./OfferLetterCard";
 import { SignaturePad } from "./SignaturePad";
 
@@ -125,6 +126,16 @@ export function TeamDashboardClient({
   async function uploadAvatar(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setProfileError("Profile picture must be PNG, JPG, JPEG, or WebP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError("Profile picture must be 5 MB or smaller.");
+      return;
+    }
+    setProfileError(null);
     const fd = new FormData();
     fd.append("file", file);
     const res = await fetch("/api/crm/team-portal/me/avatar", { method: "POST", body: fd });
@@ -133,6 +144,9 @@ export function TeamDashboardClient({
       setData(updated);
       setToast("Profile picture updated.");
       setTimeout(() => setToast(null), 3000);
+    } else {
+      const err = await res.json().catch(() => ({}));
+      setProfileError(err?.detail || "Failed to upload profile picture.");
     }
   }
 
@@ -616,10 +630,13 @@ export function TeamDashboardClient({
                 {data.resources.length === 0 ? (
                   <p className="text-xs text-[#5F6368]">No internal resources published yet.</p>
                 ) : (
-                  data.resources.map((r) => (
+                  data.resources.map((r) => {
+                    const href = safeHttpUrl(r.resource_url);
+                    if (!href) return null;
+                    return (
                     <a
                       key={r.id}
-                      href={r.resource_url}
+                      href={href}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-between rounded-xl bg-[#F8F9FA] p-3 text-xs hover:bg-[#E8F0FE]"
@@ -627,7 +644,8 @@ export function TeamDashboardClient({
                       <span className="font-bold">{r.topic}</span>
                       <ExternalLink className="h-3.5 w-3.5 text-[#4285F4]" />
                     </a>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>

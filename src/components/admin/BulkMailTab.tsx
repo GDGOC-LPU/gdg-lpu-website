@@ -232,6 +232,8 @@ export function BulkMailTab({ departments, onNotify }: BulkMailTabProps) {
             <iframe
               title="GDG LPU Email Preview"
               srcDoc={previewHtml}
+              sandbox=""
+              referrerPolicy="no-referrer"
               className={`mx-auto block rounded-xl border border-[#E8EAED] bg-white shadow-xs transition-all ${
                 previewDevice === "mobile" ? "h-[640px] w-[375px] max-w-full" : "h-[680px] w-full"
               }`}

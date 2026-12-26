@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { BookOpen, ExternalLink } from "lucide-react";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import type { ResourceItem } from "@/lib/types";
 
 const VERIFIED_CURATED_RESOURCES: Omit<ResourceItem, "id" | "is_published" | "created_at" | "updated_at">[] = [
@@ -140,15 +141,17 @@ export function Resources({ cmsResources }: ResourcesProps) {
               {item.description}
             </p>
 
-            <a
-              href={item.resource_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#4285F4] hover:underline"
-            >
-              Open Verified Resource
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            {safeHttpUrl(item.resource_url) && (
+              <a
+                href={safeHttpUrl(item.resource_url)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#4285F4] hover:underline"
+              >
+                Open Verified Resource
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
           </article>
         ))}
       </div>

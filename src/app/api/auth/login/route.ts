@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeJson } from "@/lib/safeJson";
+import { setAuthCookies, validateCsrfOrigin } from "@/lib/security";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
 export async function POST(request: NextRequest) {
+  const csrfError = validateCsrfOrigin(request);
+  if (csrfError) return csrfError;
+
   try {
     const body = await request.json();
     const backendRes = await fetch(`${BACKEND_API_URL}/auth/login`, {
@@ -32,28 +36,11 @@ export async function POST(request: NextRequest) {
     const user = meParsed && meParsed.ok ? meParsed.data : null;
 
     const response = NextResponse.json({ success: true, user });
-    const isHttps =
-      request.headers.get("x-forwarded-proto") === "https" ||
-      request.nextUrl.protocol === "https:" ||
-      process.env.COOKIE_SECURE === "true";
-
-    response.cookies.set("gdg_access_token", data.access_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isHttps,
-      path: "/",
-      maxAge: 60 * 60,
-    });
-
-    if (data.refresh_token) {
-      response.cookies.set("gdg_refresh_token", data.refresh_token, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isHttps,
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-      });
-    }
+    setAuthCookies(
+      response,
+      { access_token: data.access_token, refresh_token: data.refresh_token },
+      request
+    );
 
     return response;
   } catch (err) {

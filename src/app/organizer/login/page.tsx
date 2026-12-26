@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 import { ArrowLeft, Loader2, Lock } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
 import { safeJson } from "@/lib/safeJson";
+import { safeInternalOrganizerPath } from "@/lib/safeUrl";
 
 const ORGANIZER_ROLES = new Set([
   "super_admin",
@@ -21,10 +22,7 @@ function OrganizerLoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextRaw = searchParams.get("next") || "";
-  const safeNext =
-    nextRaw.startsWith("/organizer") && !nextRaw.startsWith("/organizer/login")
-      ? nextRaw
-      : "/organizer";
+  const safeNext = safeInternalOrganizerPath(nextRaw);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
