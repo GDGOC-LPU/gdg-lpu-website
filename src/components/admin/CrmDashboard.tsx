@@ -46,6 +46,7 @@ import type {
   UserItem,
 } from "@/lib/types";
 import { DEFAULT_SITE_CONTENT } from "@/lib/api";
+import { formatIsoInTimezone, toIsoFromTimezone } from "@/lib/eventTime";
 import { formatApiError } from "@/lib/formatApiError";
 import { EventPublicView } from "@/components/EventPublicView";
 import { AccountSecurityPanel } from "./AccountSecurityPanel";
@@ -379,17 +380,18 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
 
   function openEditEvent(ev: EventItem) {
     setEditingEvent(ev);
-    const s = ev.start_datetime ? new Date(ev.start_datetime) : null;
-    const e = ev.end_datetime ? new Date(ev.end_datetime) : null;
+    const tz = ev.timezone || "Asia/Kolkata";
+    const startParts = formatIsoInTimezone(ev.start_datetime, tz);
+    const endParts = formatIsoInTimezone(ev.end_datetime, tz);
     setEventForm({
       title: ev.title,
       short_description: ev.short_description,
       full_description: ev.full_description,
-      start_date: s && !Number.isNaN(s.getTime()) ? s.toISOString().slice(0, 10) : "",
-      start_time: s && !Number.isNaN(s.getTime()) ? s.toISOString().slice(11, 16) : "10:00",
-      end_date: e && !Number.isNaN(e.getTime()) ? e.toISOString().slice(0, 10) : "",
-      end_time: e && !Number.isNaN(e.getTime()) ? e.toISOString().slice(11, 16) : "12:00",
-      timezone: ev.timezone || "Asia/Kolkata",
+      start_date: startParts.date,
+      start_time: startParts.time || "10:00",
+      end_date: endParts.date,
+      end_time: endParts.time || "12:00",
+      timezone: tz,
       venue: ev.venue,
       location_details: ev.location_details || "",
       category: ev.category,
@@ -412,9 +414,10 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
 
   async function submitEvent(e: React.FormEvent) {
     e.preventDefault();
-    const startIso = new Date(`${eventForm.start_date}T${eventForm.start_time || "00:00"}`).toISOString();
+    const tz = eventForm.timezone || "Asia/Kolkata";
+    const startIso = toIsoFromTimezone(eventForm.start_date, eventForm.start_time || "00:00", tz);
     const endIso = eventForm.end_date
-      ? new Date(`${eventForm.end_date}T${eventForm.end_time || eventForm.start_time || "23:59"}`).toISOString()
+      ? toIsoFromTimezone(eventForm.end_date, eventForm.end_time || eventForm.start_time || "23:59", tz)
       : null;
     const payload = {
       title: eventForm.title,

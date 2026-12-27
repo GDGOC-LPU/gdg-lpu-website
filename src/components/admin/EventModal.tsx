@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Eye, Loader2, Monitor, Search, Smartphone, Upload, Users, X } from "lucide-react";
 import { EventPublicView } from "@/components/EventPublicView";
+import { toIsoFromTimezone } from "@/lib/eventTime";
 import type { EventItem, OrganiserItem, TeamMember } from "@/lib/types";
 import { BannerCropper } from "./BannerCropper";
 
@@ -185,11 +186,11 @@ export function EventModal({
 
   const startIso =
     form.start_date && form.start_time
-      ? new Date(`${form.start_date}T${form.start_time}`).toISOString()
+      ? toIsoFromTimezone(form.start_date, form.start_time, form.timezone || "Asia/Kolkata")
       : new Date().toISOString();
   const endIso =
     form.end_date && (form.end_time || form.start_time)
-      ? new Date(`${form.end_date}T${form.end_time || form.start_time}`).toISOString()
+      ? toIsoFromTimezone(form.end_date, form.end_time || form.start_time, form.timezone || "Asia/Kolkata")
       : null;
 
   return (
