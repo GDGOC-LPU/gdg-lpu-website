@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Award, Code2, Megaphone, Sparkles, Terminal } from "lucide-react";
 import { ProfileCard } from "@/components/ProfileCard";
 import { resolveMediaUrl } from "@/lib/api";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import type { AnnouncementItem, OrganiserItem, ProjectItem } from "@/lib/types";
 
 interface CommunityShowcaseProps {
@@ -63,9 +64,9 @@ export function CommunityShowcase({
                     <p className="text-sm text-[#5F6368]">{ann.message}</p>
                   </div>
                 </div>
-                {ann.link_url && (
+                {safeHttpUrl(ann.link_url) && (
                   <a
-                    href={ann.link_url}
+                    href={safeHttpUrl(ann.link_url)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#4285F4] px-4 py-2 text-xs font-bold text-white hover:bg-[#1967D2]"

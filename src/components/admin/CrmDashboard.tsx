@@ -247,12 +247,13 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
   const [memberAvatarFile, setMemberAvatarFile] = useState<File | null>(null);
   const [memberAvatarPreview, setMemberAvatarPreview] = useState<string | null>(null);
 
-  const roles = initialUser.roles || [];
+  const roles = useMemo(() => currentUser.roles || [], [currentUser.roles]);
   const isStrictSuperAdmin = roles.includes("super_admin");
   const isSuperAdmin = roles.includes("super_admin") || roles.includes("admin");
   const canManageEvents = isSuperAdmin || roles.includes("organizer") || roles.includes("event_manager");
   const canManageContent = isSuperAdmin || roles.includes("organizer") || roles.includes("content_manager");
   const canManageTeam = isSuperAdmin || roles.includes("organizer");
+  const canManageRecruitment = isSuperAdmin || roles.includes("organizer");
 
   const notify = useCallback((type: "success" | "error", message: string) => {
     setToast({ type, message });
@@ -310,9 +311,9 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
   }, [loadAllData]);
 
   function validateImageFile(file: File): boolean {
-    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
     if (!allowed.includes(file.type)) {
-      notify("error", "Unsupported file type. Use PNG, JPG, WebP, or SVG.");
+      notify("error", "Unsupported file type. Use PNG, JPG, or WebP.");
       return false;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -883,20 +884,32 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          {currentUser.force_password_reset && activeTab !== "profile" && (
+          {currentUser.force_password_reset && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FBBC04] bg-[#FEF7E0] px-5 py-4 text-xs text-[#B06000]">
               <span className="font-bold">
-                Security Notice: A Super Admin requires you to update your password before continuing.
+                Security Notice: A Super Admin requires you to update your password before accessing the CRM.
               </span>
-              <button
-                type="button"
-                onClick={() => navigateToTab("profile")}
-                className="rounded-full bg-[#B06000] px-4 py-1.5 font-bold text-white"
-              >
-                Change Password Now
-              </button>
+              {activeTab !== "profile" && (
+                <button
+                  type="button"
+                  onClick={() => navigateToTab("profile")}
+                  className="rounded-full bg-[#B06000] px-4 py-1.5 font-bold text-white"
+                >
+                  Change Password Now
+                </button>
+              )}
             </div>
           )}
+          {/* FORCE PASSWORD RESET LOCK */}
+          {currentUser.force_password_reset ? (
+            <ProfileTab
+              user={currentUser}
+              backendOrigin={backendOrigin}
+              onUserUpdated={setCurrentUser}
+              onNotify={notify}
+            />
+          ) : (
+            <>
           {/* OVERVIEW TAB */}
           {activeTab === "overview" && (
             <div className="space-y-8">
@@ -966,7 +979,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
           )}
 
           {/* RECRUITMENT TAB */}
-          {activeTab === "recruitment" && (
+          {activeTab === "recruitment" && canManageRecruitment && (
             <RecruitmentTab
               departments={departments}
               onNotify={notify}
@@ -975,7 +988,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
           )}
 
           {/* APPLICATIONS TAB */}
-          {activeTab === "applications" && (
+          {activeTab === "applications" && canManageRecruitment && (
             <ApplicationsTab
               applications={applications}
               departments={departments}
@@ -1378,6 +1391,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
           {/* WEBSITE CONTENT CMS TAB */}
           {activeTab === "cms" && (
             <SiteCmsTab
+              key={JSON.stringify(siteContent)}
               siteContent={siteContent}
               announcements={announcements}
               projects={projects}
@@ -1523,7 +1537,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
           )}
 
           {/* AUDIT LOGS TAB */}
-          {activeTab === "audit" && (
+          {activeTab === "audit" && canManageRecruitment && (
             <div className="overflow-x-auto rounded-2xl border border-[#E8EAED] bg-white shadow-2xs">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#E8EAED] bg-[#F8F9FA] text-xs uppercase text-[#5F6368]">
@@ -1550,6 +1564,8 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                 </tbody>
               </table>
             </div>
+          )}
+            </>
           )}
         </main>
       </div>
@@ -1733,7 +1749,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                   Profile Photo
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
@@ -1900,7 +1916,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                   Profile Photo
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp"
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
@@ -1992,8 +2008,8 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                 <input
                   type="password"
                   required
-                  minLength={8}
-                  placeholder="Initial Password (min 8 chars)"
+                  minLength={12}
+                  placeholder="Initial Password (min 12 chars)"
                   value={manualUserForm.password}
                   onChange={(e) => setManualUserForm({ ...manualUserForm, password: e.target.value })}
                   className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"

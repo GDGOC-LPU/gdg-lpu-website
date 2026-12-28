@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { refreshTokens } from "@/lib/security";
 import type { UserItem } from "@/lib/types";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
@@ -59,20 +60,8 @@ export async function requireOrganizerSession(nextPath: string): Promise<{
   const refreshToken = cookieStore.get("gdg_refresh_token")?.value;
 
   if (!accessToken && refreshToken) {
-    try {
-      const refreshRes = await fetch(`${BACKEND_API_URL}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-        cache: "no-store",
-      });
-      if (refreshRes.ok) {
-        const tokens = await refreshRes.json();
-        accessToken = tokens.access_token;
-      }
-    } catch {
-      accessToken = undefined;
-    }
+    const refreshed = await refreshTokens(refreshToken);
+    accessToken = refreshed?.access_token;
   }
 
   const loginUrl =
@@ -91,16 +80,10 @@ export async function requireOrganizerSession(nextPath: string): Promise<{
       cache: "no-store",
     });
     if (res.status === 401 && refreshToken) {
-      const refreshRes = await fetch(`${BACKEND_API_URL}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-        cache: "no-store",
-      });
-      if (refreshRes.ok) {
-        const tokens = await refreshRes.json();
+      const refreshed = await refreshTokens(refreshToken);
+      if (refreshed) {
         res = await fetch(`${BACKEND_API_URL}/users/me`, {
-          headers: { Authorization: `Bearer ${tokens.access_token}` },
+          headers: { Authorization: `Bearer ${refreshed.access_token}` },
           cache: "no-store",
         });
       }

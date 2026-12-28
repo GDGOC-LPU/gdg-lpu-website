@@ -32,15 +32,46 @@ interface AccountSecurityPanelProps {
   onNotify: (type: "success" | "error", text: string) => void;
 }
 
-function generateStrongPassword(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
-  let out = "Gdg@";
-  const arr = new Uint32Array(12);
-  crypto.getRandomValues(arr);
-  for (let i = 0; i < 12; i++) {
-    out += chars[arr[i] % chars.length];
+function pickUniformChar(alphabet: string): string {
+  const maxValid = Math.floor(0x100000000 / alphabet.length) * alphabet.length;
+  const buf = new Uint32Array(1);
+  while (true) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < maxValid) {
+      return alphabet[buf[0] % alphabet.length];
+    }
   }
-  return out;
+}
+
+function generateStrongPassword(): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*";
+  const all = upper + lower + digits + symbols;
+  const chars = [
+    pickUniformChar(upper),
+    pickUniformChar(lower),
+    pickUniformChar(digits),
+    pickUniformChar(symbols),
+  ];
+  for (let i = chars.length; i < 16; i++) {
+    chars.push(pickUniformChar(all));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const bound = i + 1;
+    const maxValid = Math.floor(0x100000000 / bound) * bound;
+    const buf = new Uint32Array(1);
+    while (true) {
+      crypto.getRandomValues(buf);
+      if (buf[0] < maxValid) {
+        const j = buf[0] % bound;
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+        break;
+      }
+    }
+  }
+  return chars.join("");
 }
 
 export function AccountSecurityPanel({

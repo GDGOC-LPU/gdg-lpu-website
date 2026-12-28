@@ -50,9 +50,9 @@ export function ProfileTab({
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml"];
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
     if (!allowed.includes(file.type)) {
-      onNotify("error", "Unsupported file type. Use PNG, JPG, WebP, or SVG.");
+      onNotify("error", "Unsupported file type. Use PNG, JPG, or WebP.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -161,7 +161,7 @@ export function ProfileTab({
             {uploading ? "Uploading..." : "Change Profile Photo"}
             <input
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp"
               className="hidden"
               disabled={uploading}
               onChange={handleAvatarChange}

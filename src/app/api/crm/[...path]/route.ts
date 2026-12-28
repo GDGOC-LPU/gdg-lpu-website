@@ -2,6 +2,12 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { safeJson } from "@/lib/safeJson";
+import {
+  refreshTokens,
+  setAuthCookies,
+  validateCsrfOrigin,
+  type RefreshedTokens,
+} from "@/lib/security";
 
 const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/api/v1";
 
@@ -19,20 +25,10 @@ const ALLOWED_CRM_PREFIXES = new Set([
   "sponsors",
 ]);
 
-async function refreshAccessToken(refreshToken: string): Promise<string | null> {
-  try {
-    const refreshRes = await fetch(`${BACKEND_API_URL}/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-      cache: "no-store",
-    });
-    if (!refreshRes.ok) return null;
-    const parsed = await safeJson<{ access_token?: string }>(refreshRes);
-    return parsed.ok && parsed.data.access_token ? parsed.data.access_token : null;
-  } catch {
-    return null;
-  }
+function isSafePathSegment(seg: string): boolean {
+  if (!seg || seg === "." || seg === "..") return false;
+  if (seg.includes("/") || seg.includes("\\") || seg.includes("\0")) return false;
+  return true;
 }
 
 async function fetchBackend(
@@ -41,7 +37,7 @@ async function fetchBackend(
   token: string,
   body: BodyInit | undefined,
   isJsonBody: boolean
-) {
+): Promise<Response | null> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
   };
@@ -60,17 +56,25 @@ async function fetchBackend(
   if (res.status === 307 || res.status === 308) {
     const location = res.headers.get("location");
     if (location) {
-      let redirectUrl = location.startsWith("http")
-        ? location
-        : `${new URL(BACKEND_API_URL).origin}${location}`;
-      if (BACKEND_API_URL.startsWith("https://") && redirectUrl.startsWith("http://")) {
-        redirectUrl = `https://${redirectUrl.slice("http://".length)}`;
+      const backendOrigin = new URL(BACKEND_API_URL).origin;
+      let resolved: URL;
+      try {
+        resolved = new URL(location, backendOrigin);
+      } catch {
+        return null;
       }
-      res = await fetch(redirectUrl, {
+      if (BACKEND_API_URL.startsWith("https://") && resolved.protocol === "http:") {
+        resolved.protocol = "https:";
+      }
+      if (resolved.origin !== backendOrigin) {
+        return null;
+      }
+      res = await fetch(resolved.toString(), {
         method,
         headers,
         body,
         cache: "no-store",
+        redirect: "manual",
       });
     }
   }
@@ -81,14 +85,17 @@ async function proxyRequest(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {
+  const csrfError = validateCsrfOrigin(request);
+  if (csrfError) return csrfError;
+
   const cookieStore = await cookies();
   let accessToken = cookieStore.get("gdg_access_token")?.value;
   const refreshToken = cookieStore.get("gdg_refresh_token")?.value;
-  let refreshedToken: string | null = null;
+  let refreshedTokens: RefreshedTokens | null = null;
 
   if (!accessToken && refreshToken) {
-    refreshedToken = await refreshAccessToken(refreshToken);
-    accessToken = refreshedToken || undefined;
+    refreshedTokens = await refreshTokens(refreshToken);
+    accessToken = refreshedTokens?.access_token;
   }
 
   if (!accessToken) {
@@ -98,13 +105,13 @@ async function proxyRequest(
   const { path } = await context.params;
   if (
     path.length === 0 ||
-    path.some((seg) => seg === ".." || seg === "." || seg.includes("\\") || seg.includes("\0")) ||
+    path.some((seg) => !isSafePathSegment(seg)) ||
     !ALLOWED_CRM_PREFIXES.has(path[0])
   ) {
     return NextResponse.json({ detail: "Invalid API route" }, { status: 400 });
   }
 
-  const joinedPath = path.join("/");
+  const joinedPath = path.map((seg) => encodeURIComponent(seg)).join("/");
   const search = request.nextUrl.search;
   const targetUrl = `${BACKEND_API_URL}/${joinedPath}${search}`;
 
@@ -123,11 +130,23 @@ async function proxyRequest(
   }
 
   let backendRes = await fetchBackend(targetUrl, request.method, accessToken, body, isJsonBody);
+  if (!backendRes) {
+    return NextResponse.json({ detail: "Blocked unsafe backend redirect." }, { status: 502 });
+  }
 
-  if (backendRes.status === 401 && refreshToken && !refreshedToken) {
-    refreshedToken = await refreshAccessToken(refreshToken);
-    if (refreshedToken) {
-      backendRes = await fetchBackend(targetUrl, request.method, refreshedToken, body, isJsonBody);
+  if (backendRes.status === 401 && refreshToken && !refreshedTokens) {
+    refreshedTokens = await refreshTokens(refreshToken);
+    if (refreshedTokens) {
+      backendRes = await fetchBackend(
+        targetUrl,
+        request.method,
+        refreshedTokens.access_token,
+        body,
+        isJsonBody
+      );
+      if (!backendRes) {
+        return NextResponse.json({ detail: "Blocked unsafe backend redirect." }, { status: 502 });
+      }
     }
   }
 
@@ -143,17 +162,8 @@ async function proxyRequest(
   }
 
   const attachCookie = (res: NextResponse) => {
-    if (refreshedToken) {
-      res.cookies.set("gdg_access_token", refreshedToken, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure:
-          request.headers.get("x-forwarded-proto") === "https" ||
-          request.nextUrl.protocol === "https:" ||
-          process.env.COOKIE_SECURE === "true",
-        path: "/",
-        maxAge: 60 * 60,
-      });
+    if (refreshedTokens) {
+      setAuthCookies(res, refreshedTokens, request);
     }
     return res;
   };
@@ -186,6 +196,7 @@ async function proxyRequest(
   if (resContentType) outHeaders["Content-Type"] = resContentType;
   const disp = backendRes.headers.get("content-disposition");
   if (disp) outHeaders["Content-Disposition"] = disp;
+  outHeaders["X-Content-Type-Options"] = "nosniff";
   return attachCookie(new NextResponse(buf, { status: backendRes.status, headers: outHeaders }));
 }
 

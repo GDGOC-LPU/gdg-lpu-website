@@ -13,6 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import { getRoleSpecificQuestions, MOTIVATION_QUESTIONS, type RoleQuestion } from "./roleQuestions";
 
 interface RoleCfg {
@@ -106,7 +107,7 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
   // Load draft & live config
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
+      const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.form) setForm((prev) => ({ ...prev, ...parsed.form }));
@@ -123,11 +124,11 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
       .catch(() => {});
   }, []);
 
-  // Save draft automatically
+  // Save draft automatically for the current browser tab session only
   useEffect(() => {
     if (submittedCode) return;
     try {
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ form, step }));
+      sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ form, step }));
     } catch {
       // Ignore storage quota errors
     }
@@ -158,6 +159,11 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
   async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setError("Profile picture must be PNG, JPG, JPEG, or WebP.");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       setError("Profile picture must be 5 MB or smaller.");
       return;
@@ -316,7 +322,7 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
         setError(formatApiError(data, "Submission failed."));
         return;
       }
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       setSubmittedCode(data.application_code);
     } finally {
       setSubmitting(false);
@@ -375,7 +381,52 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
             <div ref={wizardRef} className="mb-6 scroll-mt-24 sm:mb-8">
               <div className="flex items-center justify-between text-xs font-bold text-[#5F6368]">
                 <span>Step {step} of 6: {STEP_LABELS[step - 1]}</span>
-                <span>{Math.round((step / 6) * 100)}%</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+                      setStep(1);
+                      setError(null);
+                      setFieldErrors({});
+                      setForm({
+                        full_name: "",
+                        registration_number: "",
+                        personal_email: "",
+                        mobile_number: "",
+                        course: "",
+                        school_department: "",
+                        year_of_study: "2nd Year",
+                        semester: "3",
+                        cgpa: "",
+                        linkedin_url: "",
+                        github_url: "",
+                        portfolio_url: "",
+                        city: "",
+                        profile_picture: "",
+                        first_department: activeDepts[0]?.name || "Technical Team",
+                        first_role: activeDepts[0]?.roles.find((r) => r.is_active)?.name || "Frontend Developer",
+                        second_department: "",
+                        second_role: "",
+                        why_join_and_department: "",
+                        suitability: "",
+                        proud_project: "",
+                        contribute_and_learn: "",
+                        weekly_time_and_deadlines: "",
+                        role_specific_answers: {},
+                        resume_url: "",
+                        behance_url: "",
+                        dribbble_url: "",
+                        other_samples: "",
+                        consent_confirmed: false,
+                      });
+                    }}
+                    className="font-semibold text-[#5F6368] underline hover:text-[#C5221F]"
+                  >
+                    Clear draft
+                  </button>
+                  <span>{Math.round((step / 6) * 100)}%</span>
+                </div>
               </div>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#F1F3F4]">
                 <div
@@ -487,7 +538,7 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
                       <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#DADCE0] px-4 py-2 text-xs font-bold hover:bg-[#F8F9FA]">
                         {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                         Upload Photo
-                        <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAvatarUpload} />
                       </label>
                       {form.profile_picture && <span className="text-xs font-semibold text-[#34A853]">Photo uploaded</span>}
                     </div>
@@ -712,9 +763,13 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
                     <p className="break-all"><strong>Portfolio:</strong> {form.portfolio_url}</p>
                     <p className="break-all">
                       <strong>Resume Link:</strong>{" "}
-                      <a href={form.resume_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#4285F4] underline">
-                        {form.resume_url} <ExternalLink className="h-3 w-3" />
-                      </a>
+                      {safeHttpUrl(form.resume_url) ? (
+                        <a href={safeHttpUrl(form.resume_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#4285F4] underline">
+                          {form.resume_url} <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <span className="text-[#C5221F]">Invalid URL</span>
+                      )}
                     </p>
                   </div>
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Calendar, CheckCircle2, Clock, ExternalLink, MapPin, User, Users } from "lucide-react";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import type { EventSpeakerItem } from "@/lib/types";
 
 export interface EventPublicViewData {
@@ -192,7 +193,7 @@ export function EventPublicView({
           </div>
         </div>
 
-        {event.registration_url && event.status !== "cancelled" && (
+        {safeHttpUrl(event.registration_url) && event.status !== "cancelled" && (
           <div className="mt-6">
             <a
               href={
@@ -200,7 +201,7 @@ export function EventPublicView({
                   ? undefined
                   : event.id
                   ? `/api/events-public/${encodeURIComponent(event.id)}/register?source=${encodeURIComponent(`/events/${event.id}`)}`
-                  : event.registration_url
+                  : safeHttpUrl(event.registration_url)!
               }
               target={isPreview ? undefined : "_blank"}
               rel={isPreview ? undefined : "noopener noreferrer"}
