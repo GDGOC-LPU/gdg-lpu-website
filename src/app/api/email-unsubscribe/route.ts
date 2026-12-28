@@ -11,7 +11,13 @@ export async function GET(request: NextRequest) {
   const html = await res.text();
   return new NextResponse(html, {
     status: res.status,
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    },
   });
 }
 
@@ -24,6 +30,9 @@ export async function POST(request: NextRequest) {
   const body = await res.text();
   return new NextResponse(body, {
     status: res.status,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff",
+    },
   });
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ArrowRight, Lock, UserPlus } from "lucide-react";
+import { refreshTokens } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -10,14 +11,29 @@ const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:8000/ap
 
 export default async function TeamPortalEntryPage() {
   const cookieStore = await cookies();
-  const token = cookieStore.get("gdg_access_token")?.value;
+  let token = cookieStore.get("gdg_access_token")?.value;
+  const refreshToken = cookieStore.get("gdg_refresh_token")?.value;
+
+  if (!token && refreshToken) {
+    const refreshed = await refreshTokens(refreshToken);
+    token = refreshed?.access_token;
+  }
 
   if (token) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/team-portal/me`, {
+      let res = await fetch(`${BACKEND_API_URL}/team-portal/me`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
+      if (res.status === 401 && refreshToken) {
+        const refreshed = await refreshTokens(refreshToken);
+        if (refreshed) {
+          res = await fetch(`${BACKEND_API_URL}/team-portal/me`, {
+            headers: { Authorization: `Bearer ${refreshed.access_token}` },
+            cache: "no-store",
+          });
+        }
+      }
       if (res.ok) {
         redirect("/team/dashboard");
       }
@@ -51,7 +67,7 @@ export default async function TeamPortalEntryPage() {
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
           <Link
-            href="/team/login"
+            href="/login?next=/team/dashboard"
             className="inline-flex items-center justify-center gap-2 rounded-full bg-[#4285F4] px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-[#1967D2]"
           >
             <Lock className="h-4 w-4" />

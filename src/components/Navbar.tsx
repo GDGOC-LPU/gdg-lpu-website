@@ -35,7 +35,7 @@ export function Navbar() {
           />
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary Navigation">
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary Navigation">
           {NAV_LINKS.map((link) => {
             const active =
               link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
@@ -43,7 +43,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
                   active
                     ? "bg-[#E8F0FE] text-[#1967D2]"
                     : "text-[#5F6368] hover:bg-[#F1F3F4] hover:text-[#202124]"
@@ -57,7 +57,7 @@ export function Navbar() {
             href="https://gdg.community.dev/gdg-on-campus-lovely-professional-university-phagwara-india/"
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-2 rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-bold tracking-wide text-[#202124] transition-all hover:border-[#4285F4] hover:text-[#4285F4]"
+            className="ml-2 rounded-full border border-[#DADCE0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#202124] transition-all hover:border-[#4285F4] hover:text-[#4285F4]"
           >
             Explore Events
           </a>
@@ -65,10 +65,16 @@ export function Navbar() {
             href="https://chat.whatsapp.com/Cq4aE8mkt2dINSzqXZPVQj"
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-2 rounded-full bg-[#4285F4] px-4 py-2 text-xs font-bold tracking-wide text-white shadow-sm transition-all hover:bg-[#1967D2] hover:shadow-md"
+            className="ml-1.5 rounded-full bg-[#4285F4] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#1967D2]"
           >
-            Join Our Community
+            Join Community
           </a>
+          <Link
+            href="/login"
+            className="ml-2 px-2 py-1.5 text-xs font-semibold text-[#5F6368] transition-colors hover:text-[#4285F4]"
+          >
+            Sign In
+          </Link>
         </nav>
 
         <button
@@ -121,6 +127,13 @@ export function Navbar() {
             >
               Join Our Community
             </a>
+            <Link
+              href="/login"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 block rounded-full border border-[#DADCE0] bg-white px-5 py-3 text-center text-xs font-bold tracking-wide text-[#202124]"
+            >
+              Sign In
+            </Link>
           </div>
         </div>
       )}

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Calendar, GitBranch, Globe, Mail, MessageCircle, Share2 } from "lucide-react";
+import { safeHttpUrl, safeMailtoEmail } from "@/lib/safeUrl";
 import type { SiteContent } from "@/lib/types";
 
 interface FooterProps {
@@ -57,13 +58,13 @@ export function Footer({ siteContent }: FooterProps) {
               <br />
               Phagwara, Punjab, India
             </p>
-            {siteContent?.contact_email && (
+            {safeMailtoEmail(siteContent?.contact_email) && (
               <a
-                href={`mailto:${siteContent.contact_email}`}
+                href={`mailto:${safeMailtoEmail(siteContent?.contact_email)}`}
                 className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#4285F4] hover:underline"
               >
                 <Mail className="h-4 w-4" />
-                {siteContent.contact_email}
+                {safeMailtoEmail(siteContent?.contact_email)}
               </a>
             )}
           </div>
@@ -101,11 +102,12 @@ export function Footer({ siteContent }: FooterProps) {
             <div className="mt-4 flex flex-wrap gap-2.5">
               {socialItems.map((item) => {
                 const Icon = item.icon;
-                if (item.url) {
+                const safeUrl = safeHttpUrl(item.url);
+                if (safeUrl) {
                   return (
                     <a
                       key={item.name}
-                      href={item.url}
+                      href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`GDG LPU on ${item.name}`}

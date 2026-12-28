@@ -237,6 +237,7 @@ export interface UserItem {
   designation?: string | null;
   socials?: Record<string, string | null> | null;
   roles: string[];
+  permissions?: string[];
   is_active: boolean;
   is_blocked: boolean;
   force_password_reset?: boolean;

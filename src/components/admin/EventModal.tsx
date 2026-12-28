@@ -606,7 +606,7 @@ export function EventModal({
                     {coverPreview ? "Replace Cover Image" : "Choose Cover Image"}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];

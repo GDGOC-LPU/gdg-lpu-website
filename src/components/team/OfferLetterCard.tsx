@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Download, Globe, Mail } from "lucide-react";
+import { Download, Globe, ImageDown, Mail } from "lucide-react";
+import { downloadSignedNdaPng } from "@/lib/ndaImage";
 
 interface OfferLetterCardProps {
   fullName: string;
@@ -62,14 +63,34 @@ export function OfferLetterCard({
             Use Download / Print PDF and choose &ldquo;Save as PDF&rdquo; (A4 paper size).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2 text-xs font-bold text-white hover:bg-[#1967D2]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          Download / Print A4 PDF
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              downloadSignedNdaPng({
+                fullName,
+                designation,
+                departmentName,
+                offerLetterId,
+                acceptedAt,
+                ndaSignatureName,
+                ndaSignatureDataUrl,
+              })
+            }
+            className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-bold text-[#202124] hover:border-[#34A853]"
+          >
+            <ImageDown className="h-3.5 w-3.5 text-[#34A853]" />
+            Download NDA (PNG)
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-5 py-2 text-xs font-bold text-white hover:bg-[#1967D2]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download / Print A4 PDF
+          </button>
+        </div>
       </div>
 
       {/* A4 Sheet Container */}

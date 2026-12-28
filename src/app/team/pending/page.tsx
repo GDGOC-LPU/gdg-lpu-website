@@ -22,7 +22,7 @@ export default function TeamPendingPage() {
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
-            href="/team/login"
+            href="/login"
             className="rounded-full bg-[#4285F4] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
           >
             Go to Team Sign In

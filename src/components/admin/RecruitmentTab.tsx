@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckSquare, Download, ExternalLink, Eye, Loader2, Mail, Monitor, Search, Send, Settings, Smartphone, UserCheck, X } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
 import type { TeamDepartment } from "@/lib/types";
 
@@ -405,7 +406,10 @@ export function RecruitmentTab({
           <button
             key={card.id}
             type="button"
-            onClick={() => setStage(card.id)}
+            onClick={() => {
+              setStage(card.id);
+              setSelectedIds([]);
+            }}
             className={`rounded-2xl border border-[#E8EAED] border-t-4 ${card.accent} bg-white p-3.5 text-left shadow-2xs transition-all hover:border-[#4285F4]/50 ${
               stage === card.id ? "ring-2 ring-[#4285F4]/30" : ""
             }`}
@@ -422,7 +426,10 @@ export function RecruitmentTab({
             <button
               key={st.id}
               type="button"
-              onClick={() => setStage(st.id)}
+              onClick={() => {
+                setStage(st.id);
+                setSelectedIds([]);
+              }}
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
                 stage === st.id ? "bg-[#202124] text-white" : "border border-[#DADCE0] bg-white text-[#5F6368]"
               }`}
@@ -524,7 +531,14 @@ export function RecruitmentTab({
             className="w-full rounded-full border border-[#DADCE0] bg-white py-2 pl-10 pr-4 text-sm"
           />
         </div>
-        <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-semibold">
+        <select
+          value={deptFilter}
+          onChange={(e) => {
+            setDeptFilter(e.target.value);
+            setSelectedIds([]);
+          }}
+          className="rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-semibold"
+        >
           <option value="ALL">All Departments</option>
           {config?.departments.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
         </select>
@@ -683,12 +697,30 @@ export function RecruitmentTab({
               <p><strong>Personal Email:</strong> {detailApp.personal_email}</p>
               <p><strong>Mobile:</strong> {detailApp.mobile_number}</p>
               <p><strong>Academic:</strong> {detailApp.course} · {detailApp.year_of_study} (Sem {detailApp.semester}) · <strong>CGPA: {detailApp.cgpa}</strong></p>
-              <p><a href={detailApp.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">LinkedIn</a></p>
-              <p><a href={detailApp.github_url} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">GitHub</a></p>
-              <p><a href={detailApp.portfolio_url} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">Portfolio</a></p>
-              {detailApp.resume_url && (
+              <p>
+                {safeHttpUrl(detailApp.linkedin_url) ? (
+                  <a href={safeHttpUrl(detailApp.linkedin_url)!} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">LinkedIn</a>
+                ) : (
+                  <span className="text-[#5F6368]">LinkedIn: N/A</span>
+                )}
+              </p>
+              <p>
+                {safeHttpUrl(detailApp.github_url) ? (
+                  <a href={safeHttpUrl(detailApp.github_url)!} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">GitHub</a>
+                ) : (
+                  <span className="text-[#5F6368]">GitHub: N/A</span>
+                )}
+              </p>
+              <p>
+                {safeHttpUrl(detailApp.portfolio_url) ? (
+                  <a href={safeHttpUrl(detailApp.portfolio_url)!} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">Portfolio</a>
+                ) : (
+                  <span className="text-[#5F6368]">Portfolio: N/A</span>
+                )}
+              </p>
+              {safeHttpUrl(detailApp.resume_url) && (
                 <a
-                  href={detailApp.resume_url}
+                  href={safeHttpUrl(detailApp.resume_url)!}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 font-bold text-[#34A853] hover:underline"
@@ -723,7 +755,8 @@ export function RecruitmentTab({
                 </select>
                 <input placeholder="Assign Reviewer" value={reviewForm.assigned_reviewer} onChange={(e) => setReviewForm({ ...reviewForm, assigned_reviewer: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
                 <input type="datetime-local" value={reviewForm.interview_at} onChange={(e) => setReviewForm({ ...reviewForm, interview_at: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-                <input placeholder="Rejection Reason / Info Message" value={reviewForm.rejection_reason} onChange={(e) => setReviewForm({ ...reviewForm, rejection_reason: e.target.value, info_request_message: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+                <input placeholder="Rejection Reason (sent if rejected)" value={reviewForm.rejection_reason} onChange={(e) => setReviewForm({ ...reviewForm, rejection_reason: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
+                <input placeholder="Info Request Message (if requesting info)" value={reviewForm.info_request_message} onChange={(e) => setReviewForm({ ...reviewForm, info_request_message: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm sm:col-span-2" />
               </div>
               <textarea rows={2} placeholder="Private Internal Review Notes" value={reviewForm.internal_notes} onChange={(e) => setReviewForm({ ...reviewForm, internal_notes: e.target.value })} className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
               <div className="flex justify-between">
@@ -831,6 +864,8 @@ export function RecruitmentTab({
                     <iframe
                       title="Recruitment Email Preview"
                       srcDoc={mailPreviewHtml}
+                      sandbox=""
+                      referrerPolicy="no-referrer"
                       className="h-[440px] w-full border-0"
                     />
                   </div>

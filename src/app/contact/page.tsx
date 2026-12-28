@@ -2,6 +2,7 @@ import { Calendar, ExternalLink, GitBranch, Globe, Mail, MapPin, MessageCircle, 
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { getSiteContent } from "@/lib/api";
+import { safeHttpUrl, safeMailtoEmail } from "@/lib/safeUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -111,12 +112,12 @@ export default async function ContactPage() {
                 <Mail className="mt-1 h-5 w-5 text-[#4285F4]" />
                 <div>
                   <h2 className="text-base font-bold text-[#202124]">Direct Contact</h2>
-                  {siteContent.contact_email ? (
+                  {safeMailtoEmail(siteContent.contact_email) ? (
                     <a
-                      href={`mailto:${siteContent.contact_email}`}
+                      href={`mailto:${safeMailtoEmail(siteContent.contact_email)}`}
                       className="mt-1 inline-block text-sm font-medium text-[#4285F4] hover:underline"
                     >
-                      {siteContent.contact_email}
+                      {safeMailtoEmail(siteContent.contact_email)}
                     </a>
                   ) : (
                     <p className="mt-1 text-sm text-[#5F6368]">
@@ -132,10 +133,12 @@ export default async function ContactPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {links.map((item) => {
               const Icon = item.icon;
+              const safeUrl = safeHttpUrl(item.url);
+              if (!safeUrl) return null;
               return (
                 <a
                   key={item.name}
-                  href={item.url}
+                  href={safeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`GDG LPU ${item.name}`}

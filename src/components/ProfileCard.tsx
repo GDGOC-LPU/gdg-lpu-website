@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, Globe, Share2, X } from "lucide-react";
+import { safeHttpUrl } from "@/lib/safeUrl";
 
 export interface ProfileCardProps {
   name: string;
@@ -82,6 +83,10 @@ export function ProfileCard({
 }: ProfileCardProps) {
   const [open, setOpen] = useState(false);
   const avatar = resolveImageUrl(profilePicture, backendOrigin);
+  const safeLinkedin = safeHttpUrl(linkedinUrl);
+  const safeGithub = safeHttpUrl(githubUrl);
+  const safePortfolio = safeHttpUrl(portfolioUrl);
+  const safeInstagram = safeHttpUrl(instagramUrl);
 
   return (
     <>
@@ -123,9 +128,9 @@ export function ProfileCard({
           </button>
 
           <div className="flex items-center gap-1">
-            {linkedinUrl && (
+            {safeLinkedin && (
               <a
-                href={linkedinUrl}
+                href={safeLinkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="LinkedIn"
@@ -135,9 +140,9 @@ export function ProfileCard({
                 <LinkedInIcon />
               </a>
             )}
-            {githubUrl && (
+            {safeGithub && (
               <a
-                href={githubUrl}
+                href={safeGithub}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="GitHub"
@@ -147,9 +152,9 @@ export function ProfileCard({
                 <GitHubIcon />
               </a>
             )}
-            {portfolioUrl && (
+            {safePortfolio && (
               <a
-                href={portfolioUrl}
+                href={safePortfolio}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Portfolio"
@@ -220,11 +225,11 @@ export function ProfileCard({
               </p>
             )}
 
-            {(linkedinUrl || githubUrl || portfolioUrl || instagramUrl) && (
+            {(safeLinkedin || safeGithub || safePortfolio || safeInstagram) && (
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-[#F1F3F4] pt-4">
-                {linkedinUrl && (
+                {safeLinkedin && (
                   <a
-                    href={linkedinUrl}
+                    href={safeLinkedin}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-xs font-semibold text-[#202124] transition-colors hover:border-[#0A66C2] hover:text-[#0A66C2]"
@@ -233,9 +238,9 @@ export function ProfileCard({
                     LinkedIn
                   </a>
                 )}
-                {githubUrl && (
+                {safeGithub && (
                   <a
-                    href={githubUrl}
+                    href={safeGithub}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-xs font-semibold text-[#202124] transition-colors hover:border-[#202124]"
@@ -244,9 +249,9 @@ export function ProfileCard({
                     GitHub
                   </a>
                 )}
-                {portfolioUrl && (
+                {safePortfolio && (
                   <a
-                    href={portfolioUrl}
+                    href={safePortfolio}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-xs font-semibold text-[#202124] transition-colors hover:border-[#137333] hover:text-[#137333]"
@@ -255,9 +260,9 @@ export function ProfileCard({
                     Portfolio
                   </a>
                 )}
-                {instagramUrl && (
+                {safeInstagram && (
                   <a
-                    href={instagramUrl}
+                    href={safeInstagram}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-xs font-semibold text-[#202124] transition-colors hover:border-[#EA4335] hover:text-[#EA4335]"
