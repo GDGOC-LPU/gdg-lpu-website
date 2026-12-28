@@ -19,6 +19,7 @@ export type OrganizerTabId =
   | "recruitment"
   | "applications"
   | "events"
+  | "certificates"
   | "organisers"
   | "team"
   | "cms"
@@ -33,6 +34,7 @@ const SEGMENT_TO_TAB: Record<string, OrganizerTabId> = {
   recruitment: "recruitment",
   applications: "applications",
   events: "events",
+  certificates: "certificates",
   organisers: "organisers",
   organizers: "organisers",
   team: "team",
@@ -66,8 +68,8 @@ export async function requireOrganizerSession(nextPath: string): Promise<{
 
   const loginUrl =
     nextPath && nextPath !== "/organizer"
-      ? `/organizer/login?next=${encodeURIComponent(nextPath)}`
-      : "/organizer/login";
+      ? `/login?next=${encodeURIComponent(nextPath)}`
+      : "/login";
 
   if (!accessToken) {
     redirect(loginUrl);

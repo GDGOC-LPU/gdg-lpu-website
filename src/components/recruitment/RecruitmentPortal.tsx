@@ -358,8 +358,16 @@ export function RecruitmentPortal({ initialConfig }: { initialConfig: Recruitmen
           {submittedCode}
         </div>
         <p className="mt-4 text-xs text-[#5F6368]">
-          Team dashboard access is granted only after selection and onboarding approval.
+          We have sent a confirmation email with your portal login email and temporary password so you can sign in and track your application status anytime.
         </p>
+        <div className="mt-5 flex justify-center">
+          <a
+            href="/login"
+            className="inline-flex items-center gap-2 rounded-full bg-[#4285F4] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
+          >
+            Sign In to Track Status
+          </a>
+        </div>
       </div>
     );
   }

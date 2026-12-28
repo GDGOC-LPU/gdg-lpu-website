@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  Award,
   BarChart3,
   Calendar,
   CheckCircle2,
@@ -52,19 +53,21 @@ import { EventPublicView } from "@/components/EventPublicView";
 import { AccountSecurityPanel } from "./AccountSecurityPanel";
 import { ApplicationsTab } from "./ApplicationsTab";
 import { BulkMailTab } from "./BulkMailTab";
+import { CertificatesTab } from "./CertificatesTab";
 import { EventAnalyticsPanel } from "./EventAnalyticsPanel";
 import { EventModal, type EventFormState } from "./EventModal";
 import { ProfileTab } from "./ProfileTab";
 import { RecruitmentTab } from "./RecruitmentTab";
 import { SiteCmsTab } from "./SiteCmsTab";
 
-type TabId = "overview" | "recruitment" | "applications" | "events" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "security" | "audit" | "profile";
+type TabId = "overview" | "recruitment" | "applications" | "events" | "certificates" | "organisers" | "team" | "cms" | "bulk_mail" | "users" | "security" | "audit" | "profile";
 
 const TAB_TO_HREF: Record<TabId, string> = {
   overview: "/organizer",
   recruitment: "/organizer/recruitment",
   applications: "/organizer/applications",
   events: "/organizer/events",
+  certificates: "/organizer/certificates",
   organisers: "/organizer/organisers",
   team: "/organizer/team",
   cms: "/organizer/cms",
@@ -84,6 +87,7 @@ function pathnameToTab(pathname: string | null): TabId | null {
     recruitment: "recruitment",
     applications: "applications",
     events: "events",
+    certificates: "certificates",
     organisers: "organisers",
     organizers: "organisers",
     team: "team",
@@ -325,7 +329,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/organizer/login");
+    router.push("/login");
     router.refresh();
   }
 
@@ -555,7 +559,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
       const err = await res.json().catch(() => ({}));
       if (res.status === 401) {
         notify("error", "Session expired. Please sign in again.");
-        router.push("/organizer/login");
+        router.push("/login");
         return;
       }
       notify("error", formatApiError(err, "Failed to save organiser."));
@@ -667,7 +671,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
       const err = await res.json().catch(() => ({}));
       if (res.status === 401) {
         notify("error", "Session expired. Please sign in again.");
-        router.push("/organizer/login");
+        router.push("/login");
         return;
       }
       notify("error", formatApiError(err, "Failed to save team member."));
@@ -709,17 +713,43 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
     }
   }
 
-  async function updateUserRole(userId: string, role: string) {
+  const [accessModalUser, setAccessModalUser] = useState<UserItem | null>(null);
+  const [accessRole, setAccessRole] = useState<string>("attendee");
+  const [accessPerms, setAccessPerms] = useState<string[]>([]);
+  const [savingAccess, setSavingAccess] = useState(false);
+
+  async function updateUserRole(userId: string, role: string, permissions?: string[]) {
     const res = await fetch(`/api/crm/users/${userId}/roles`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roles: [role] }),
+      body: JSON.stringify(permissions ? { roles: [role], permissions } : { roles: [role] }),
     });
     if (res.ok) {
-      notify("success", "User role updated.");
+      notify("success", "User access & role updated.");
       await loadAllData();
+      return true;
     } else {
-      notify("error", "Unable to update user role.");
+      const err = await res.json().catch(() => ({}));
+      notify("error", formatApiError(err, "Unable to update user role."));
+      return false;
+    }
+  }
+
+  function openAccessModal(u: UserItem) {
+    setAccessModalUser(u);
+    setAccessRole(u.roles[0] || "attendee");
+    setAccessPerms(u.permissions || []);
+  }
+
+  async function saveAccessModal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!accessModalUser) return;
+    setSavingAccess(true);
+    try {
+      const ok = await updateUserRole(accessModalUser.id, accessRole, accessPerms);
+      if (ok) setAccessModalUser(null);
+    } finally {
+      setSavingAccess(false);
     }
   }
 
@@ -736,6 +766,7 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
     { id: "recruitment", label: "Recruitment", icon: UserCheck, show: isSuperAdmin || roles.includes("organizer") },
     { id: "applications", label: "Team Signups", icon: ClipboardList, show: isSuperAdmin || roles.includes("organizer") },
     { id: "events", label: "Events", icon: Calendar, show: true },
+    { id: "certificates", label: "Certificates", icon: Award, show: canManageEvents },
     { id: "organisers", label: "Organisers", icon: UserCheck, show: true },
     { id: "team", label: "Team & Departments", icon: Users, show: true },
     { id: "cms", label: "Website Content", icon: FileText, show: true },
@@ -759,12 +790,11 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
             <Image
               src="/brand/gdg-lpu-logo.png"
               alt="GDG LPU"
-              width={32}
+              width={140}
               height={32}
               style={{ width: "auto" }}
               className="h-7 object-contain"
             />
-            <span className="text-sm font-bold tracking-tight">GDG LPU CRM</span>
           </Link>
           <button
             type="button"
@@ -976,6 +1006,14 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                 </div>
               </div>
             </div>
+          )}
+
+          {/* CERTIFICATES TAB */}
+          {activeTab === "certificates" && canManageEvents && (
+            <CertificatesTab
+              events={events}
+              onNotify={(msg, isErr) => notify(isErr ? "error" : "success", msg)}
+            />
           )}
 
           {/* RECRUITMENT TAB */}
@@ -1504,19 +1542,29 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
                           </span>
                         </td>
                         <td className="px-5 py-4">
-                          <select
-                            defaultValue={u.roles[0] || "viewer"}
-                            onChange={(e) => updateUserRole(u.id, e.target.value)}
-                            className="rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
-                          >
-                            <option value="super_admin">Super Admin</option>
-                            <option value="admin">Admin</option>
-                            <option value="organizer">Organizer</option>
-                            <option value="event_manager">Event Manager</option>
-                            <option value="content_manager">Content Manager</option>
-                            <option value="team_member">Team Member</option>
-                            <option value="viewer">Viewer</option>
-                          </select>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              value={u.roles[0] || "attendee"}
+                              onChange={(e) => updateUserRole(u.id, e.target.value)}
+                              className="rounded-xl border border-[#DADCE0] px-3 py-1.5 text-xs"
+                            >
+                              {isStrictSuperAdmin && <option value="super_admin">Super Admin</option>}
+                              <option value="admin">Admin</option>
+                              <option value="organizer">Organizer</option>
+                              <option value="event_manager">Event Manager</option>
+                              <option value="content_manager">Content Manager</option>
+                              <option value="team_member">Team Member</option>
+                              <option value="attendee">Community Member (Public User)</option>
+                              <option value="viewer">Viewer</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => openAccessModal(u)}
+                              className="rounded-xl border border-[#DADCE0] bg-white px-3 py-1.5 text-xs font-bold text-[#4285F4] hover:border-[#4285F4]"
+                            >
+                              Access
+                            </button>
+                          </div>
                         </td>
                       </tr>
                         );
@@ -1571,6 +1619,89 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
       </div>
 
       {/* EVENT CREATE/EDIT MODAL */}
+      {accessModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#202124]">
+                Manage Portal Access
+              </h2>
+              <button type="button" onClick={() => setAccessModalUser(null)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[#5F6368]">
+              {accessModalUser.first_name} {accessModalUser.last_name} ({accessModalUser.email})
+            </p>
+            <form onSubmit={saveAccessModal} className="mt-4 space-y-4">
+              <div>
+                <label className="text-xs font-bold text-[#202124]">Portal Role</label>
+                <select
+                  value={accessRole}
+                  onChange={(e) => setAccessRole(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                >
+                  {isStrictSuperAdmin && <option value="super_admin">Super Admin (Full Control)</option>}
+                  <option value="admin">Admin (Organizer CRM)</option>
+                  <option value="organizer">Organizer (Organizer CRM)</option>
+                  <option value="event_manager">Event Manager (Events &amp; Analytics)</option>
+                  <option value="content_manager">Content Manager (Website CMS)</option>
+                  <option value="team_member">Team Member (Team Portal)</option>
+                  <option value="attendee">Community Member (Public Portal)</option>
+                  <option value="viewer">Viewer (Read-Only)</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[#202124]">Granular Feature Access</label>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                  {[
+                    { id: "manage_events", label: "Manage Events" },
+                    { id: "manage_recruitment", label: "Manage Recruitment" },
+                    { id: "manage_team", label: "Manage Team" },
+                    { id: "manage_content", label: "Manage Website CMS" },
+                    { id: "send_bulk_mail", label: "Send Bulk Mail" },
+                    { id: "view_analytics", label: "View Analytics" },
+                  ].map((perm) => {
+                    const checked = accessPerms.includes(perm.id);
+                    return (
+                      <label key={perm.id} className="flex items-center gap-2 rounded-xl border border-[#E8EAED] px-3 py-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setAccessPerms((prev) =>
+                              checked ? prev.filter((x) => x !== perm.id) : [...prev, perm.id]
+                            )
+                          }
+                          className="accent-[#4285F4]"
+                        />
+                        <span>{perm.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAccessModalUser(null)}
+                  className="rounded-full border border-[#DADCE0] px-4 py-2 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAccess}
+                  className="rounded-full bg-[#4285F4] px-5 py-2 text-xs font-bold text-white hover:bg-[#1967D2] disabled:opacity-60"
+                >
+                  {savingAccess ? "Saving..." : "Save Access"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {eventModalOpen && (
         <EventModal
           editingEvent={editingEvent}

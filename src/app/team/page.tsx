@@ -67,7 +67,7 @@ export default async function TeamPortalEntryPage() {
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
           <Link
-            href="/team/login"
+            href="/login?next=/team/dashboard"
             className="inline-flex items-center justify-center gap-2 rounded-full bg-[#4285F4] px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-[#1967D2]"
           >
             <Lock className="h-4 w-4" />

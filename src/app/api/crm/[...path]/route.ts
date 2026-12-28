@@ -23,6 +23,7 @@ const ALLOWED_CRM_PREFIXES = new Set([
   "email",
   "speakers",
   "sponsors",
+  "certificates",
 ]);
 
 function isSafePathSegment(seg: string): boolean {

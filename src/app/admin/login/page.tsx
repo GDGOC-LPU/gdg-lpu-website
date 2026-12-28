@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function AdminLoginRedirectPage() {
-  redirect("/organizer/login");
+export default function AdminLoginRedirect() {
+  redirect("/login?next=/organizer");
 }

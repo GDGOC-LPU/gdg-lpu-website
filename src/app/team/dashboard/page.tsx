@@ -18,7 +18,7 @@ export default async function TeamDashboardPage() {
   }
 
   if (!token) {
-    redirect("/team/login");
+    redirect("/login?next=/team/dashboard");
   }
 
   let data = null;
@@ -44,7 +44,7 @@ export default async function TeamDashboardPage() {
   }
 
   if (!data) {
-    redirect("/team/login");
+    redirect("/login?next=/team/dashboard");
   }
 
   const backendOrigin =
