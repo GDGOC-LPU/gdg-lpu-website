@@ -27,7 +27,7 @@ export function setAuthCookies(
     sameSite: "lax",
     secure,
     path: "/",
-    maxAge: 60 * 60,
+    maxAge: 60 * 60 * 24,
   });
 
   if (tokens.refresh_token) {
