@@ -252,12 +252,16 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
   const [memberAvatarPreview, setMemberAvatarPreview] = useState<string | null>(null);
 
   const roles = useMemo(() => currentUser.roles || [], [currentUser.roles]);
+  const perms = useMemo(() => currentUser.permissions || [], [currentUser.permissions]);
   const isStrictSuperAdmin = roles.includes("super_admin");
   const isSuperAdmin = roles.includes("super_admin") || roles.includes("admin");
-  const canManageEvents = isSuperAdmin || roles.includes("organizer") || roles.includes("event_manager");
-  const canManageContent = isSuperAdmin || roles.includes("organizer") || roles.includes("content_manager");
-  const canManageTeam = isSuperAdmin || roles.includes("organizer");
-  const canManageRecruitment = isSuperAdmin || roles.includes("organizer");
+  const canManageEvents =
+    isSuperAdmin || roles.includes("organizer") || roles.includes("event_manager") || perms.includes("manage_events") || perms.includes("view_analytics");
+  const canManageContent =
+    isSuperAdmin || roles.includes("organizer") || roles.includes("content_manager") || perms.includes("manage_content");
+  const canManageTeam = isSuperAdmin || roles.includes("organizer") || perms.includes("manage_team");
+  const canManageRecruitment = isSuperAdmin || roles.includes("organizer") || perms.includes("manage_recruitment");
+  const canSendBulkMail = isSuperAdmin || roles.includes("organizer") || perms.includes("send_bulk_mail");
 
   const notify = useCallback((type: "success" | "error", message: string) => {
     setToast({ type, message });
@@ -763,14 +767,14 @@ export function CrmDashboard({ initialUser, backendOrigin, initialTab = "overvie
 
   const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard; show?: boolean }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard, show: true },
-    { id: "recruitment", label: "Recruitment", icon: UserCheck, show: isSuperAdmin || roles.includes("organizer") },
-    { id: "applications", label: "Team Signups", icon: ClipboardList, show: isSuperAdmin || roles.includes("organizer") },
+    { id: "recruitment", label: "Recruitment", icon: UserCheck, show: canManageRecruitment },
+    { id: "applications", label: "Team Signups", icon: ClipboardList, show: canManageTeam || canManageRecruitment },
     { id: "events", label: "Events", icon: Calendar, show: true },
     { id: "certificates", label: "Certificates", icon: Award, show: canManageEvents },
     { id: "organisers", label: "Organisers", icon: UserCheck, show: true },
     { id: "team", label: "Team & Departments", icon: Users, show: true },
     { id: "cms", label: "Website Content", icon: FileText, show: true },
-    { id: "bulk_mail", label: "Bulk Mail", icon: Mail, show: isSuperAdmin || roles.includes("organizer") },
+    { id: "bulk_mail", label: "Bulk Mail", icon: Mail, show: canSendBulkMail },
     { id: "users", label: "Users & Roles", icon: Shield, show: isSuperAdmin },
     { id: "security", label: "Account Security", icon: Lock, show: isStrictSuperAdmin },
     { id: "audit", label: "Audit Logs", icon: Activity, show: isSuperAdmin || roles.includes("organizer") },

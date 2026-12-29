@@ -14,6 +14,15 @@ const ORGANIZER_ROLES = new Set([
   "viewer",
 ]);
 
+const ORGANIZER_PERMISSIONS = new Set([
+  "manage_events",
+  "manage_recruitment",
+  "manage_team",
+  "manage_content",
+  "send_bulk_mail",
+  "view_analytics",
+]);
+
 export type OrganizerTabId =
   | "overview"
   | "recruitment"
@@ -97,7 +106,9 @@ export async function requireOrganizerSession(nextPath: string): Promise<{
     user = null;
   }
 
-  if (!user || !user.roles?.some((r) => ORGANIZER_ROLES.has(r))) {
+  const hasOrganizerRole = Boolean(user?.roles?.some((r) => ORGANIZER_ROLES.has(r)));
+  const hasOrganizerPerm = Boolean(user?.permissions?.some((p) => ORGANIZER_PERMISSIONS.has(p)));
+  if (!user || (!hasOrganizerRole && !hasOrganizerPerm)) {
     redirect(loginUrl);
   }
 

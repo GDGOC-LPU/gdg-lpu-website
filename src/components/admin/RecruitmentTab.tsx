@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CheckSquare, Download, ExternalLink, Eye, Loader2, Mail, Monitor, Search, Send, Settings, Smartphone, UserCheck, X } from "lucide-react";
+import { ArrowLeft, CheckSquare, ChevronLeft, ChevronRight, Download, ExternalLink, Eye, Loader2, Mail, Monitor, Search, Send, Settings, Smartphone, UserCheck, X } from "lucide-react";
 import { formatApiError } from "@/lib/formatApiError";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import type { RecruitmentConfig } from "@/components/recruitment/RecruitmentPortal";
@@ -118,9 +118,14 @@ export function RecruitmentTab({
       fetch(`/api/crm/recruitment/applications?sort_by=${sortBy}`),
       fetch("/api/crm/recruitment/config"),
     ]);
-    if (aRes.ok) setApps(await aRes.json());
+    if (aRes.ok) {
+      setApps(await aRes.json());
+    } else {
+      const err = await aRes.json().catch(() => ({}));
+      onNotify("error", formatApiError(err, `Failed to load applications (HTTP ${aRes.status}).`));
+    }
     if (cRes.ok) setConfig(await cRes.json());
-  }, [sortBy]);
+  }, [sortBy, onNotify]);
 
   useEffect(() => {
     loadRecruitment();
@@ -390,8 +395,268 @@ export function RecruitmentTab({
     }
   }
 
+  const detailIndex = detailApp ? filtered.findIndex((a) => a.id === detailApp.id) : -1;
+  const prevApp = detailIndex > 0 ? filtered[detailIndex - 1] : null;
+  const nextApp = detailIndex >= 0 && detailIndex < filtered.length - 1 ? filtered[detailIndex + 1] : null;
+
   return (
     <div className="space-y-6">
+      {detailApp ? (
+        <div className="space-y-6">
+          {/* Top Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8EAED] bg-white px-5 py-4 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setDetailApp(null)}
+              className="inline-flex items-center gap-2 rounded-full border border-[#DADCE0] px-4 py-2 text-xs font-bold text-[#202124] hover:border-[#4285F4]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to All Applicants
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!prevApp}
+                onClick={() => prevApp && openDetail(prevApp)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3 py-1.5 text-xs font-semibold disabled:opacity-40 hover:border-[#4285F4]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={!nextApp}
+                onClick={() => nextApp && openDetail(nextApp)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3 py-1.5 text-xs font-semibold disabled:opacity-40 hover:border-[#4285F4]"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Applicant Header Card */}
+          <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#4285F4] text-xl font-bold text-white">
+                  {detailApp.full_name.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-xl font-bold text-[#202124]">{detailApp.full_name}</h2>
+                    <span className="rounded-full bg-[#E8F0FE] px-3 py-0.5 text-xs font-bold text-[#1967D2]">
+                      {detailApp.status}
+                    </span>
+                    {detailApp.onboarded && (
+                      <span className="rounded-full bg-[#E6F4EA] px-2.5 py-0.5 text-xs font-bold text-[#137333]">
+                        Onboarded
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm font-semibold text-[#4285F4]">
+                    {detailApp.first_role} — {detailApp.first_department}
+                  </p>
+                  {detailApp.second_role && (
+                    <p className="text-xs text-[#5F6368]">
+                      2nd Preference: {detailApp.second_role} — {detailApp.second_department || "N/A"}
+                    </p>
+                  )}
+                  <p className="mt-1 font-mono text-xs text-[#5F6368]">
+                    {detailApp.application_code} · Applied {new Date(detailApp.created_at).toLocaleString("en-IN")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => openRecruitmentMail(detailApp.status)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DADCE0] bg-white px-4 py-2 text-xs font-bold text-[#202124] hover:border-[#4285F4]"
+                >
+                  <Mail className="h-3.5 w-3.5 text-[#4285F4]" />
+                  Email Applicant
+                </button>
+                {detailApp.status === "SELECTED" && !detailApp.onboarded && (
+                  <button
+                    type="button"
+                    onClick={() => openOnboard(detailApp)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#34A853] px-5 py-2 text-xs font-bold text-white hover:bg-[#137333]"
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
+                    Approve &amp; Add to Team
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Main Grid: Profile + Questions (Left 7 cols) & Review Panel (Right 5 cols) */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-7">
+              {/* Personal, Academic & Links */}
+              <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5F6368]">
+                  Personal, Academic &amp; Portfolio Details
+                </h3>
+                <div className="grid gap-3 rounded-2xl bg-[#F8F9FA] p-4 text-xs sm:grid-cols-2">
+                  <p><strong>Registration No:</strong> <span className="font-mono">{detailApp.registration_number}</span></p>
+                  <p><strong>Personal Email:</strong> {detailApp.personal_email}</p>
+                  <p><strong>Mobile Number:</strong> {detailApp.mobile_number}</p>
+                  <p><strong>School / Dept:</strong> {detailApp.school_department}</p>
+                  <p><strong>Course:</strong> {detailApp.course}</p>
+                  <p><strong>Year &amp; Sem:</strong> {detailApp.year_of_study} (Sem {detailApp.semester})</p>
+                  <p><strong>CGPA:</strong> <span className="font-bold">{detailApp.cgpa}</span></p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
+                  {safeHttpUrl(detailApp.linkedin_url) && (
+                    <a href={safeHttpUrl(detailApp.linkedin_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-[#0A66C2] hover:bg-[#E8F0FE]">
+                      LinkedIn <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {safeHttpUrl(detailApp.github_url) && (
+                    <a href={safeHttpUrl(detailApp.github_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-[#202124] hover:bg-[#F8F9FA]">
+                      GitHub <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {safeHttpUrl(detailApp.portfolio_url) && (
+                    <a href={safeHttpUrl(detailApp.portfolio_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-[#4285F4] hover:bg-[#E8F0FE]">
+                      Portfolio <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {safeHttpUrl(detailApp.resume_url) && (
+                    <a href={safeHttpUrl(detailApp.resume_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EA] px-3.5 py-1.5 text-[#137333] hover:opacity-90">
+                      Resume <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {safeHttpUrl(detailApp.behance_url) && (
+                    <a href={safeHttpUrl(detailApp.behance_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-[#1769FF]">
+                      Behance <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {safeHttpUrl(detailApp.dribbble_url) && (
+                    <a href={safeHttpUrl(detailApp.dribbble_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-[#DADCE0] px-3.5 py-1.5 text-[#EA4C89]">
+                      Dribbble <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+                {detailApp.other_samples && (
+                  <p className="rounded-xl bg-[#F8F9FA] p-3 text-xs text-[#3C4043]">
+                    <strong>Other Work Samples:</strong> {detailApp.other_samples}
+                  </p>
+                )}
+              </div>
+
+              {/* All Questions & Written Answers */}
+              <div className="rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5F6368]">
+                  Application Questions &amp; Responses
+                </h3>
+                <div className="space-y-3 text-xs leading-relaxed">
+                  {[
+                    { q: "Why do you want to join GDG LPU & this department?", a: detailApp.why_join_and_department },
+                    { q: "Why are you suitable for this role?", a: detailApp.suitability },
+                    { q: "Tell us about a project or initiative you are proud of", a: detailApp.proud_project },
+                    { q: "What will you contribute and learn at GDG LPU?", a: detailApp.contribute_and_learn },
+                    { q: "Weekly time commitment & handling deadlines", a: detailApp.weekly_time_and_deadlines },
+                    ...Object.entries(detailApp.role_specific_answers || {}).map(([k, v]) => ({
+                      q: k.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+                      a: v,
+                    })),
+                  ]
+                    .filter((item) => item.a && String(item.a).trim().length > 0)
+                    .map((item) => (
+                      <div key={item.q} className="rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-4">
+                        <p className="font-bold text-[#202124]">{item.q}</p>
+                        <p className="mt-1.5 whitespace-pre-wrap text-[#3C4043]">{item.a}</p>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Review & Status Form */}
+            <div className="lg:col-span-5">
+              <form onSubmit={submitReview} className="sticky top-6 space-y-4 rounded-3xl border border-[#E8EAED] bg-white p-6 shadow-2xs">
+                <h3 className="text-base font-bold text-[#202124]">Review &amp; Update Status</h3>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs font-bold">Application Status</label>
+                    <select
+                      value={reviewForm.status}
+                      onChange={(e) => setReviewForm({ ...reviewForm, status: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    >
+                      <option value="PENDING_REVIEW">Pending Review</option>
+                      <option value="SHORTLISTED">Shortlisted</option>
+                      <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
+                      <option value="SELECTED">Selected</option>
+                      <option value="ON_HOLD">On Hold</option>
+                      <option value="INFO_REQUESTED">Info Requested</option>
+                      <option value="REJECTED">Rejected</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold">Assign Reviewer</label>
+                    <input
+                      placeholder="Reviewer name or email"
+                      value={reviewForm.assigned_reviewer}
+                      onChange={(e) => setReviewForm({ ...reviewForm, assigned_reviewer: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold">Interview Date &amp; Time</label>
+                    <input
+                      type="datetime-local"
+                      value={reviewForm.interview_at}
+                      onChange={(e) => setReviewForm({ ...reviewForm, interview_at: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold">Rejection Reason (sent if rejected)</label>
+                    <input
+                      placeholder="Optional reason"
+                      value={reviewForm.rejection_reason}
+                      onChange={(e) => setReviewForm({ ...reviewForm, rejection_reason: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold">Info Request Message</label>
+                    <input
+                      placeholder="If requesting additional details"
+                      value={reviewForm.info_request_message}
+                      onChange={(e) => setReviewForm({ ...reviewForm, info_request_message: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold">Private Internal Review Notes</label>
+                    <textarea
+                      rows={4}
+                      placeholder="Only visible to organizers/admins"
+                      value={reviewForm.internal_notes}
+                      onChange={(e) => setReviewForm({ ...reviewForm, internal_notes: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#DADCE0] p-3 text-sm"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-full bg-[#4285F4] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#1967D2]"
+                >
+                  Save Review
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Stage Summary Counts */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {[
@@ -626,8 +891,14 @@ export function RecruitmentTab({
           </thead>
           <tbody className="divide-y divide-[#F1F3F4]">
             {filtered.map((app) => (
-              <tr key={app.id} className={`hover:bg-[#F8F9FA]/60 ${selectedIds.includes(app.id) ? "bg-[#E8F0FE]/30" : ""}`}>
-                <td className="px-4 py-3">
+              <tr
+                key={app.id}
+                onClick={() => openDetail(app)}
+                className={`cursor-pointer transition-colors hover:bg-[#F8F9FA]/60 ${
+                  selectedIds.includes(app.id) ? "bg-[#E8F0FE]/30" : ""
+                }`}
+              >
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="checkbox"
                     aria-label={`Select ${app.full_name}`}
@@ -662,9 +933,9 @@ export function RecruitmentTab({
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="inline-flex items-center gap-1.5">
-                    <button type="button" onClick={() => openDetail(app)} className="rounded-lg p-1.5 text-[#4285F4] hover:bg-[#E8F0FE]" title="Review">
+                    <button type="button" onClick={() => openDetail(app)} className="rounded-lg p-1.5 text-[#4285F4] hover:bg-[#E8F0FE]" title="Open Applicant Profile">
                       <Eye className="h-4 w-4" />
                     </button>
                     {app.status === "SELECTED" && !app.onboarded && (
@@ -680,96 +951,7 @@ export function RecruitmentTab({
           </tbody>
         </table>
       </div>
-
-      {detailApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl space-y-5">
-            <div className="flex items-center justify-between border-b border-[#E8EAED] pb-4">
-              <div>
-                <h2 className="text-lg font-bold">{detailApp.full_name} ({detailApp.application_code})</h2>
-                <p className="text-xs text-[#5F6368]">{detailApp.first_role} — {detailApp.first_department}</p>
-              </div>
-              <button type="button" onClick={() => setDetailApp(null)}><X className="h-5 w-5" /></button>
-            </div>
-
-            <div className="grid gap-3 rounded-2xl bg-[#F8F9FA] p-4 text-xs sm:grid-cols-2 break-all">
-              <p><strong>Reg No:</strong> {detailApp.registration_number}</p>
-              <p><strong>Personal Email:</strong> {detailApp.personal_email}</p>
-              <p><strong>Mobile:</strong> {detailApp.mobile_number}</p>
-              <p><strong>Academic:</strong> {detailApp.course} · {detailApp.year_of_study} (Sem {detailApp.semester}) · <strong>CGPA: {detailApp.cgpa}</strong></p>
-              <p>
-                {safeHttpUrl(detailApp.linkedin_url) ? (
-                  <a href={safeHttpUrl(detailApp.linkedin_url)!} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">LinkedIn</a>
-                ) : (
-                  <span className="text-[#5F6368]">LinkedIn: N/A</span>
-                )}
-              </p>
-              <p>
-                {safeHttpUrl(detailApp.github_url) ? (
-                  <a href={safeHttpUrl(detailApp.github_url)!} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">GitHub</a>
-                ) : (
-                  <span className="text-[#5F6368]">GitHub: N/A</span>
-                )}
-              </p>
-              <p>
-                {safeHttpUrl(detailApp.portfolio_url) ? (
-                  <a href={safeHttpUrl(detailApp.portfolio_url)!} target="_blank" rel="noopener noreferrer" className="text-[#4285F4] underline">Portfolio</a>
-                ) : (
-                  <span className="text-[#5F6368]">Portfolio: N/A</span>
-                )}
-              </p>
-              {safeHttpUrl(detailApp.resume_url) && (
-                <a
-                  href={safeHttpUrl(detailApp.resume_url)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-bold text-[#34A853] hover:underline"
-                >
-                  Open Resume Link <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <p><strong>Why GDG LPU & Dept:</strong> {detailApp.why_join_and_department}</p>
-              <p><strong>Suitability:</strong> {detailApp.suitability}</p>
-              <p><strong>Proud Project:</strong> {detailApp.proud_project}</p>
-              <p><strong>Contribute & Learn:</strong> {detailApp.contribute_and_learn}</p>
-              <p><strong>Weekly Time & Deadlines:</strong> {detailApp.weekly_time_and_deadlines}</p>
-              {Object.entries(detailApp.role_specific_answers).map(([k, v]) => (
-                v ? <p key={k}><strong>{k}:</strong> {v}</p> : null
-              ))}
-            </div>
-
-            <form onSubmit={submitReview} className="space-y-3 border-t border-[#E8EAED] pt-4">
-              <h3 className="text-sm font-bold">Review & Update Status</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <select value={reviewForm.status} onChange={(e) => setReviewForm({ ...reviewForm, status: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm">
-                  <option value="PENDING_REVIEW">Pending Review</option>
-                  <option value="SHORTLISTED">Shortlisted</option>
-                  <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
-                  <option value="SELECTED">Selected</option>
-                  <option value="ON_HOLD">On Hold</option>
-                  <option value="INFO_REQUESTED">Info Requested</option>
-                  <option value="REJECTED">Rejected</option>
-                </select>
-                <input placeholder="Assign Reviewer" value={reviewForm.assigned_reviewer} onChange={(e) => setReviewForm({ ...reviewForm, assigned_reviewer: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-                <input type="datetime-local" value={reviewForm.interview_at} onChange={(e) => setReviewForm({ ...reviewForm, interview_at: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-                <input placeholder="Rejection Reason (sent if rejected)" value={reviewForm.rejection_reason} onChange={(e) => setReviewForm({ ...reviewForm, rejection_reason: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm" />
-                <input placeholder="Info Request Message (if requesting info)" value={reviewForm.info_request_message} onChange={(e) => setReviewForm({ ...reviewForm, info_request_message: e.target.value })} className="rounded-xl border border-[#DADCE0] px-3 py-2 text-sm sm:col-span-2" />
-              </div>
-              <textarea rows={2} placeholder="Private Internal Review Notes" value={reviewForm.internal_notes} onChange={(e) => setReviewForm({ ...reviewForm, internal_notes: e.target.value })} className="w-full rounded-xl border border-[#DADCE0] p-3 text-sm" />
-              <div className="flex justify-between">
-                {detailApp.status === "SELECTED" && !detailApp.onboarded && (
-                  <button type="button" onClick={() => openOnboard(detailApp)} className="rounded-full bg-[#34A853] px-5 py-2 text-xs font-bold text-white">
-                    Approve & Add to Team
-                  </button>
-                )}
-                <button type="submit" className="ml-auto rounded-full bg-[#4285F4] px-6 py-2 text-xs font-bold text-white">Save Review</button>
-              </div>
-            </form>
-          </div>
-        </div>
+        </>
       )}
 
       {onboardApp && (
