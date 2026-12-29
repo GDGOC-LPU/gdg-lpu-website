@@ -30,7 +30,6 @@ import { GDG_NDA_RULES, GDG_TERMS_SECTIONS } from "@/lib/gdgLegal";
 import { downloadSignedNdaPng } from "@/lib/ndaImage";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import { OfferLetterCard } from "./OfferLetterCard";
-import { SignaturePad } from "./SignaturePad";
 import { TeamIdCardSection } from "./TeamIdCardSection";
 
 type TeamTab = "dashboard" | "profile" | "nda" | "security" | "activities";
@@ -106,8 +105,8 @@ export function TeamDashboardClient({
     initialData.profile.offer_accepted ? "accept" : ""
   );
   const [ndaChecked, setNdaChecked] = useState(Boolean(initialData.profile.nda_signed));
-  const [ndaSignatureDataUrl, setNdaSignatureDataUrl] = useState<string | null>(
-    initialData.profile.nda_signature_data_url || null
+  const [ndaSignatureName, setNdaSignatureName] = useState(
+    initialData.profile.nda_signature_name || initialData.profile.full_name || ""
   );
   const [updatesChecked, setUpdatesChecked] = useState(true);
   const [acceptingTerms, setAcceptingTerms] = useState(false);
@@ -203,8 +202,8 @@ export function TeamDashboardClient({
         setTermsError("Please review and agree to the Non-Disclosure Agreement (NDA).");
         return;
       }
-      if (!ndaSignatureDataUrl) {
-        setTermsError("Please draw your digital signature in the NDA signature pad.");
+      if (ndaSignatureName.trim().length < 2) {
+        setTermsError("Please type your full name as your digital NDA signature.");
         return;
       }
     }
@@ -217,8 +216,8 @@ export function TeamDashboardClient({
           terms_accepted: termsChecked,
           offer_accepted: offerChoice === "accept",
           nda_signed: offerChoice === "accept" ? ndaChecked : false,
-          nda_signature_name: offerChoice === "accept" ? data.profile.full_name : null,
-          nda_signature_data_url: offerChoice === "accept" ? ndaSignatureDataUrl : null,
+          nda_signature_name: offerChoice === "accept" ? ndaSignatureName.trim() : null,
+          nda_signature_data_url: null,
           receive_updates: updatesChecked,
         }),
       });
@@ -764,16 +763,12 @@ export function TeamDashboardClient({
                     </div>
                   </div>
 
-                  {data.profile.nda_signature_data_url && (
-                    <div className="rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-4">
-                      <p className="text-xs font-bold text-[#5F6368]">Recorded Digital Signature</p>
-                      <img
-                        src={data.profile.nda_signature_data_url}
-                        alt={`Digital signature of ${data.profile.full_name}`}
-                        className="mt-2 h-16 object-contain"
-                      />
-                    </div>
-                  )}
+                  <div className="rounded-2xl border border-[#E8EAED] bg-[#F8F9FA] p-4">
+                    <p className="text-xs font-bold text-[#5F6368]">Recorded Digital Signature</p>
+                    <p className="mt-1.5 text-lg font-semibold italic text-[#202124]">
+                      {data.profile.nda_signature_name || data.profile.full_name}
+                    </p>
+                  </div>
                 </section>
               )}
 
@@ -888,7 +883,19 @@ export function TeamDashboardClient({
                           </span>
                         </label>
 
-                        <SignaturePad onChange={setNdaSignatureDataUrl} />
+                        <div>
+                          <label className="text-xs font-bold text-[#202124]">
+                            Type Your Full Name (Digital Signature) *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={ndaSignatureName}
+                            onChange={(e) => setNdaSignatureName(e.target.value)}
+                            placeholder="Enter your full name to sign"
+                            className="mt-1 w-full max-w-md rounded-xl border border-[#DADCE0] bg-white px-3 py-2 text-sm"
+                          />
+                        </div>
                       </div>
                     )}
 
