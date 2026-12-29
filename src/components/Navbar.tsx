@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { resolvePortalForRoles } from "@/lib/portalRedirect";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -19,6 +20,31 @@ const NAV_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dashboardHref, setDashboardHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.user) {
+          const perms: string[] = data.user.permissions || [];
+          const hasOrgPerm = perms.some((p) =>
+            ["manage_events", "manage_recruitment", "manage_team", "manage_content", "send_bulk_mail", "view_analytics"].includes(p)
+          );
+          setDashboardHref(hasOrgPerm ? "/organizer" : resolvePortalForRoles(data.user.roles || []));
+        } else {
+          setDashboardHref(null);
+        }
+      })
+      .catch(() => {
+        if (active) setDashboardHref(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#E8EAED] bg-white/95 backdrop-blur-md">
@@ -69,12 +95,21 @@ export function Navbar() {
           >
             Join Community
           </a>
-          <Link
-            href="/login"
-            className="ml-2 px-2 py-1.5 text-xs font-semibold text-[#5F6368] transition-colors hover:text-[#4285F4]"
-          >
-            Sign In
-          </Link>
+          {dashboardHref ? (
+            <Link
+              href={dashboardHref}
+              className="ml-2 rounded-full border border-[#4285F4]/40 bg-[#E8F0FE] px-3.5 py-1.5 text-xs font-bold text-[#1967D2] transition-colors hover:bg-[#D2E3FC]"
+            >
+              Go to Dashboard
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="ml-2 px-2 py-1.5 text-xs font-semibold text-[#5F6368] transition-colors hover:text-[#4285F4]"
+            >
+              Sign In
+            </Link>
+          )}
         </nav>
 
         <button
@@ -127,13 +162,23 @@ export function Navbar() {
             >
               Join Our Community
             </a>
-            <Link
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="mt-2 block rounded-full border border-[#DADCE0] bg-white px-5 py-3 text-center text-xs font-bold tracking-wide text-[#202124]"
-            >
-              Sign In
-            </Link>
+            {dashboardHref ? (
+              <Link
+                href={dashboardHref}
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 block rounded-full border border-[#4285F4]/40 bg-[#E8F0FE] px-5 py-3 text-center text-xs font-bold tracking-wide text-[#1967D2]"
+              >
+                Go to Dashboard
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 block rounded-full border border-[#DADCE0] bg-white px-5 py-3 text-center text-xs font-bold tracking-wide text-[#202124]"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         </div>
       )}
