@@ -51,6 +51,7 @@ const STAGES = [
   { id: "ALL", label: "All Applications" },
   { id: "PENDING_REVIEW", label: "Pending Review" },
   { id: "SHORTLISTED", label: "Shortlisted" },
+  { id: "INTERVIEW_SCHEDULING", label: "Interview Scheduling" },
   { id: "INTERVIEW_SCHEDULED", label: "Interview Scheduled" },
   { id: "SELECTED", label: "Selected" },
   { id: "REJECTED", label: "Rejected" },
@@ -591,6 +592,7 @@ export function RecruitmentTab({
                     >
                       <option value="PENDING_REVIEW">Pending Review</option>
                       <option value="SHORTLISTED">Shortlisted</option>
+                      <option value="INTERVIEW_SCHEDULING">Interview Scheduling (Send Booking Link)</option>
                       <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
                       <option value="SELECTED">Selected</option>
                       <option value="ON_HOLD">On Hold</option>
@@ -842,6 +844,7 @@ export function RecruitmentTab({
               className="rounded-full border border-[#DADCE0] bg-white px-3 py-1.5 text-xs font-semibold"
             >
               <option value="SHORTLISTED">Shortlisted</option>
+              <option value="INTERVIEW_SCHEDULING">Interview Scheduling (Send Booking Link)</option>
               <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
               <option value="SELECTED">Selected</option>
               <option value="PENDING_REVIEW">Pending Review</option>

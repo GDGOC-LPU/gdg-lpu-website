@@ -110,14 +110,17 @@ export function EventsExplorer({ events, backendOrigin }: EventsExplorerProps) {
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((event) => {
             const cover = resolveImg(event.cover_image_url, backendOrigin);
+            const tz = event.timezone || "Asia/Kolkata";
             const dateLabel = new Date(event.start_datetime).toLocaleDateString("en-IN", {
               day: "numeric",
               month: "short",
               year: "numeric",
+              timeZone: tz,
             });
             const timeLabel = new Date(event.start_datetime).toLocaleTimeString("en-IN", {
               hour: "2-digit",
               minute: "2-digit",
+              timeZone: tz,
             });
 
             return (
